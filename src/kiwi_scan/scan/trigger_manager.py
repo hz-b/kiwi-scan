@@ -4,8 +4,9 @@
 import logging
 import threading
 import time
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
-from typing import Any, Dict, Iterable, List, Optional, Sequence
+from typing import Any, Optional
 
 from kiwi_scan.datamodels import ScanTriggers, TriggerAction
 from kiwi_scan.epics_wrapper import EpicsPV
@@ -31,11 +32,11 @@ class TriggerManager:
 
     def __init__(
         self,
-        actions_by_phase: Optional[Dict[str, List[PreparedTriggerAction]]] = None,
+        actions_by_phase: Optional[dict[str, list[PreparedTriggerAction]]] = None,
         phases: Optional[Sequence[str]] = None,
     ):
         self._phases = tuple(phases or self.DEFAULT_PHASES)
-        self._actions_by_phase: Dict[str, List[PreparedTriggerAction]] = {
+        self._actions_by_phase: dict[str, list[PreparedTriggerAction]] = {
             phase: [] for phase in self._phases
         }
         if actions_by_phase:
@@ -58,7 +59,7 @@ class TriggerManager:
 
     @classmethod
     def _detect_phases(cls, triggers: Optional[ScanTriggers]) -> Sequence[str]:
-        phases: List[str] = list(cls.DEFAULT_PHASES)
+        phases: list[str] = list(cls.DEFAULT_PHASES)
         if triggers is None:
             return phases
 
@@ -68,9 +69,9 @@ class TriggerManager:
         return tuple(phases)
 
     @staticmethod
-    def _prepare_actions(phase: str, actions: Iterable[TriggerAction]) -> List[PreparedTriggerAction]: 
+    def _prepare_actions(phase: str, actions: Iterable[TriggerAction]) -> list[PreparedTriggerAction]: 
         """ prepare actions from trigger config. """
-        prepared: List[PreparedTriggerAction] = []
+        prepared: list[PreparedTriggerAction] = []
         for action in actions:
             pvname = action.pv
             if not pvname:

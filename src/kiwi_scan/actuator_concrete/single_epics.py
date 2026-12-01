@@ -4,7 +4,7 @@
 import logging
 import threading
 import time
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Callable, Optional
 
 from kiwi_scan.actuator.single import (
     AbstractActuator,
@@ -27,7 +27,7 @@ class EpicsActuator(AbstractActuator):
         # Latest put request, shared with status checks and stop().
         self._pending_put: Optional[PutCompletion] = None
         # PVs owned by this actuator; close() releases them in reverse order
-        created_pvs: List[EpicsPV] = []
+        created_pvs: list[EpicsPV] = []
         self._owned_pvs = created_pvs
 
         def create_pv(pvname: str, **kwargs):
@@ -50,7 +50,7 @@ class EpicsActuator(AbstractActuator):
             self.velocity_pv = create_pv(config.velocity_pv, queueing_delay=self.q_delay) if config.velocity_pv else None
             self.get_velocity_pv = create_pv(config.get_velocity_pv) if config.get_velocity_pv else None
             # pvname -> list of callback indices (pyepics returns an int id per add_callback)
-            self._epics_cb_indices: Dict[str, List[int]] = {}
+            self._epics_cb_indices: dict[str, list[int]] = {}
 
             self.jog_velocity_pv = None
             self.jog_command_pv = None

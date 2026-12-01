@@ -9,7 +9,7 @@ import logging
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Optional
 
 import pandas as pd
 
@@ -49,7 +49,7 @@ class ExportScan:
     data: pd.DataFrame
     metadata: Optional[MetadataFile] = None
     created_at: Optional[datetime] = None
-    manifest_entry: Dict[str, Any] = field(default_factory=dict)
+    manifest_entry: dict[str, Any] = field(default_factory=dict)
 
     @property
     def label(self) -> str:
@@ -68,9 +68,9 @@ class ExportScan:
 class ExportBundle:
     """A collection of scans to be written by one format writer."""
 
-    scans: List[ExportScan]
+    scans: list[ExportScan]
     manifest_file: Optional[Path] = None
-    manifest_header: Dict[str, Any] = field(default_factory=dict)
+    manifest_header: dict[str, Any] = field(default_factory=dict)
 
     def require_scans(self) -> None:
         """Raise ``ValueError`` if the bundle is empty."""

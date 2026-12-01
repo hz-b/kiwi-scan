@@ -6,7 +6,7 @@ from __future__ import annotations
 import argparse
 import logging
 import os
-from typing import Any, Dict, Tuple
+from typing import Any
 
 from kiwi_scan.datamodels import ScanConfig
 from kiwi_scan.scan.tools import (
@@ -30,7 +30,7 @@ logging.basicConfig(
 )
 
 
-def _safe_load_config_index(config_dir: str) -> Dict[str, Any]:
+def _safe_load_config_index(config_dir: str) -> dict[str, Any]:
     """ Load available config names from KIWI_SCAN_CONFIG_DIR """
     try:
         return load_scan_configs(config_dir, None)
@@ -38,7 +38,7 @@ def _safe_load_config_index(config_dir: str) -> Dict[str, Any]:
         return {}
 
 
-def _load_raw_config(args: argparse.Namespace, config_dir: str) -> Tuple[Dict[str, Any], str]:
+def _load_raw_config(args: argparse.Namespace, config_dir: str) -> tuple[dict[str, Any], str]:
     """ Load scan config from YAML and apply CLI and environment replacement definitions. """
     replacements = parse_replacements(args.replace or [])
     replacements.update(get_env_replacements("KIWI_SCAN"))

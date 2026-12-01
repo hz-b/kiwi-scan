@@ -4,8 +4,9 @@
 
 import logging
 import math
+from collections.abc import Mapping, Sequence
 from dataclasses import replace
-from typing import Dict, Mapping, Optional, Sequence, Tuple
+from typing import Optional
 
 from .axis_pid import (
     AxisPidGains,
@@ -38,11 +39,11 @@ class UndulatorControlCore:
         self._enabled_axes = tuple(axis for axis in ("gap", "shift") if axis in axes)
         self._initial_dt = initial_dt
         self._previous_calculation_time: Optional[float] = None
-        self._states: Dict[str, AxisPidState] = {}
+        self._states: dict[str, AxisPidState] = {}
         self.reset()
 
     @property
-    def enabled_axes(self) -> Tuple[str, ...]:
+    def enabled_axes(self) -> tuple[str, ...]:
         return self._enabled_axes
 
     @property
@@ -70,7 +71,7 @@ class UndulatorControlCore:
         inputs: Mapping[str, AxisPidInputs],
         gains: Mapping[str, AxisPidGains],
         now: float,
-    ) -> Dict[str, AxisPidResult]:
+    ) -> dict[str, AxisPidResult]:
         """ Calculate gap and shift if enabled (self._enabled_axes) """
         dt = self.sample_interval(now)
         for axis in self._enabled_axes:

@@ -3,7 +3,7 @@
 
 import logging
 from dataclasses import dataclass
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Optional
 
 import numpy as np
 import pandas as pd
@@ -13,19 +13,19 @@ logger = logging.getLogger(__name__)
 @dataclass
 class MetadataFile:
     path: str
-    constants: Dict[str, str]
+    constants: dict[str, str]
     df_raw: pd.DataFrame           # flat (TS-ISO8601, PV, VALUE, ...)
     df_pivot: pd.DataFrame         # index=TS-ISO8601, columns=PV
 
 
-def _parse_constants(lines: List[str]) -> Dict[str, str]:
+def _parse_constants(lines: list[str]) -> dict[str, str]:
     """
     Parse lines like:
         # beamline\tue521sgm1
         # user\tbalzer
     into a dict.
     """
-    constants: Dict[str, str] = {}
+    constants: dict[str, str] = {}
     for line in lines:
         line = line.strip()
         if not line.startswith("#"):
@@ -44,9 +44,9 @@ def _parse_constants(lines: List[str]) -> Dict[str, str]:
     return constants
 
 
-def _split_header_and_body(path: str) -> Tuple[List[str], List[str]]:
-    header_lines: List[str] = []
-    body_lines: List[str] = []
+def _split_header_and_body(path: str) -> tuple[list[str], list[str]]:
+    header_lines: list[str] = []
+    body_lines: list[str] = []
     in_header = True
 
     with open(path, "r", encoding="utf-8") as f:

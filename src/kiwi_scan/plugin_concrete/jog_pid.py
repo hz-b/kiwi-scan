@@ -28,7 +28,7 @@ This computes a new set-point with a PID + velocity feed-forward term and runs j
 """
 
 import time
-from typing import Any, Dict, List, Optional
+from typing import Any, Optional
 
 from epics import PV
 
@@ -59,7 +59,7 @@ class JogPIDPlugin(ScanPlugin):
     def __init__(
         self,
         name: str,
-        parameters: Optional[Dict[str, Any]] = None,
+        parameters: Optional[dict[str, Any]] = None,
         scan: Optional[ScanPluginContext] = None,
     ):
         super().__init__(name, parameters, scan)
@@ -94,10 +94,10 @@ class JogPIDPlugin(ScanPlugin):
         self.logger.debug("JogPIDPlugin initialised with parameters: %s", self.parameters)
 
     # ------------------------------------------------------------------ API
-    def get_headers(self, timestamps: bool) -> List[str]:
+    def get_headers(self, timestamps: bool) -> list[str]:
         return ["ControllerSetpoint"] + (["TS_ControllerSetpoint"] if timestamps else [])
 
-    def get_values(self, idx: int, pos: Any) -> List[Any]:
+    def get_values(self, idx: int, pos: Any) -> list[Any]:
         """
         Called once per scan point. Compute and write a new setpoint when the
         control interval is due; otherwise return the most recent setpoint.

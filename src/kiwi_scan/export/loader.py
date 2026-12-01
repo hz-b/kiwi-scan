@@ -4,8 +4,9 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Sequence
 from pathlib import Path
-from typing import Any, Dict, Optional, Sequence, Union
+from typing import Any, Optional, Union
 
 from kiwi_scan.data.loader import DataLoader
 from kiwi_scan.data.manifestwriter import ManifestResolver, parse_manifest_datetime
@@ -180,7 +181,7 @@ def load_export_bundle_from_scan_file(
 
 def _load_manifest_scan_entry(
     manifest_path: Path,
-    entry: Dict[str, Any],
+    entry: dict[str, Any],
     index: int,
     *,
     include_metadata: bool,

@@ -7,7 +7,8 @@ import logging
 import threading
 import time
 from collections import Counter
-from typing import Any, Callable, Dict, List, Optional, Sequence, Set, Tuple
+from collections.abc import Sequence
+from typing import Any, Callable, Optional
 
 from ._parallel_writer import _ParallelPointWriter
 from ._point_frame import _DetectorLayout, _PointFrame, _PreparedPoint
@@ -41,14 +42,14 @@ class PointPipeline:
         )
         self._detector_layout = detector_layout # fixed
         self._get_plugins = get_plugins
-        self._data_column_providers: List[DataColumnProvider] = []
-        self._warned_duplicate_headers: Set[Tuple[str, ...]] = set()
+        self._data_column_providers: list[DataColumnProvider] = []
+        self._warned_duplicate_headers: set[tuple[str, ...]] = set()
 
         self._performance_enabled = performance_enabled or (lambda: False)
         self._record_perf_sample = record_perf_sample
 
-        self._last_point: Dict[str, Any] = {}
-        self._current_row_cache: Dict[str, Any] = {}
+        self._last_point: dict[str, Any] = {}
+        self._current_row_cache: dict[str, Any] = {}
         self._active_point_frame: Optional[_PointFrame] = None
 
         self._writer_lock = threading.RLock()
@@ -116,11 +117,11 @@ class PointPipeline:
         """Return the currently owned frame for diagnostics and tests."""
         return self._active_point_frame
 
-    def replace_last_point(self, values: Dict[str, Any]) -> None:
+    def replace_last_point(self, values: dict[str, Any]) -> None:
         """Replace completed-point state while preserving nested metadata objects."""
         self._last_point = dict(values or {})
 
-    def replace_current_row_cache(self, values: Dict[str, Any]) -> None:
+    def replace_current_row_cache(self, values: dict[str, Any]) -> None:
         """Replace in-progress row state and detach any unfinished frame."""
         self.abort_active_point_frame()
         self._current_row_cache = dict(values or {})
@@ -132,12 +133,12 @@ class PointPipeline:
         if provider is not None:
             self._data_column_providers.append(provider)
 
-    def get_data_column_providers(self) -> List[DataColumnProvider]:
+    def get_data_column_providers(self) -> list[DataColumnProvider]:
         """Return a defensive copy of registered providers."""
         return list(self._data_column_providers)
 
-    def get_data_column_headers(self, include_timestamps: bool) -> List[str]:
-        headers: List[str] = []
+    def get_data_column_headers(self, include_timestamps: bool) -> list[str]:
+        headers: list[str] = []
         for provider in self._data_column_providers:
             try:
                 headers += list(provider.get_headers(include_timestamps))
@@ -145,8 +146,8 @@ class PointPipeline:
                 logger.exception("Failed to read data column provider headers from %s", provider)
         return headers
 
-    def get_data_column_values(self) -> List[Any]:
-        values: List[Any] = []
+    def get_data_column_values(self) -> list[Any]:
+        values: list[Any] = []
         for provider in self._data_column_providers:
             try:
                 values += list(provider.get_values())
@@ -156,7 +157,7 @@ class PointPipeline:
 
     def update_data_column_provider_cache(
         self,
-        last: Dict[str, Any],
+        last: dict[str, Any],
         include_timestamps: bool,
     ) -> None:
         for provider in self._data_column_providers:
@@ -180,7 +181,7 @@ class PointPipeline:
         plugins = self._get_plugins()
         return tuple(plugins or ())
 
-    def build_detector_headers(self, include_timestamps: bool) -> List[str]:
+    def build_detector_headers(self, include_timestamps: bool) -> list[str]:
         """Return detector file-column headers in configured timestamp format."""
         detector_headers = list(self._detector_layout.headers)
         if not include_timestamps:
@@ -197,10 +198,10 @@ class PointPipeline:
             for item in (header, timestamp_prefix + header)
         ]
 
-    def build_plugin_headers(self, include_timestamps: bool) -> List[str]:
+    def build_plugin_headers(self, include_timestamps: bool) -> list[str]:
         """Return plugin value headers; plugins share the row timestamp."""
         del include_timestamps  # retained for compatibility with existing callers
-        plugin_headers: List[str] = []
+        plugin_headers: list[str] = []
         for plugin in self._plugins():
             plugin_headers.extend(plugin.get_headers(False))
         return plugin_headers
@@ -208,12 +209,12 @@ class PointPipeline:
     def build_output_headers(
         self,
         include_timestamps: Optional[bool] = None,
-    ) -> List[str]:
+    ) -> list[str]:
         """Build the complete data-file header list in write order."""
         if include_timestamps is None:
             include_timestamps = self.include_timestamps
 
-        headers: List[str] = ["Position"]
+        headers: list[str] = ["Position"]
         headers += self.get_data_column_headers(include_timestamps)
         headers.append(
             "TS-ISO8601"
@@ -236,12 +237,12 @@ class PointPipeline:
     def build_output_row_values(
         self,
         position: Any,
-        detector_values: List[Any],
+        detector_values: list[Any],
         include_timestamps: Optional[bool] = None,
         *,
         line_timestamp: Optional[float] = None,
-        provider_values: Optional[List[Any]] = None,
-    ) -> List[Any]:
+        provider_values: Optional[list[Any]] = None,
+    ) -> list[Any]:
         """Build a raw row from detector values followed by plugin values.
 
         Only the configured detector prefix receives per-value timestamps.
@@ -253,7 +254,7 @@ class PointPipeline:
         if provider_values is None:
             provider_values = self.get_data_column_values()
 
-        row: List[Any] = [position]
+        row: list[Any] = [position]
         row += list(provider_values or [])
         row.append(line_timestamp)
         detector_count = len(self._detector_layout.headers)
@@ -269,7 +270,7 @@ class PointPipeline:
                 row.append(timestamp)
         return row
 
-    def last_point_data_headers(self) -> Tuple[List[str], Set[str]]:
+    def last_point_data_headers(self) -> tuple[list[str], set[str]]:
         """Return logical detector/plugin value headers for completed cache."""
         data_headers = list(self._detector_layout.headers)
         detector_names = set(data_headers)
@@ -291,7 +292,7 @@ class PointPipeline:
 
     def detector_layout_for(
         self,
-        headers: Optional[List[str]],
+        headers: Optional[list[str]],
     ) -> _DetectorLayout:
         """Return the compiled detector layout, or compile an explicit override."""
         if headers is not None:
@@ -300,8 +301,8 @@ class PointPipeline:
 
     def populate_provider_row(
         self,
-        row: Dict[str, Any],
-        provider_values: Optional[List[Any]],
+        row: dict[str, Any],
+        provider_values: Optional[list[Any]],
     ) -> None:
         values = (
             self.get_data_column_values()
@@ -333,9 +334,9 @@ class PointPipeline:
         *,
         idx: int,
         pos: Any,
-        values: List[Any],
-        headers: Optional[List[str]] = None,
-        provider_values: Optional[List[Any]] = None,
+        values: list[Any],
+        headers: Optional[list[str]] = None,
+        provider_values: Optional[list[Any]] = None,
         line_timestamp: Optional[float] = None,
         clear: bool = True,
     ) -> _PointFrame:
@@ -344,7 +345,7 @@ class PointPipeline:
         perf_enabled = self._perf_is_enabled()
         perf_started = time.perf_counter() if perf_enabled else 0.0
 
-        row: Dict[str, Any] = (
+        row: dict[str, Any] = (
             {} if clear else dict(self._current_row_cache)
         )
         row["idx"] = idx
@@ -386,12 +387,12 @@ class PointPipeline:
         *,
         idx: int,
         pos: Any,
-        values: List[Any],
-        headers: Optional[List[str]] = None,
-        provider_values: Optional[List[Any]] = None,
+        values: list[Any],
+        headers: Optional[list[str]] = None,
+        provider_values: Optional[list[Any]] = None,
         line_timestamp: Optional[float] = None,
         clear: bool = True,
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         frame = self.begin_point_frame(
             idx=idx,
             pos=pos,
@@ -412,8 +413,8 @@ class PointPipeline:
 
     def append_plugin_point_values(
         self,
-        headers: List[str],
-        values: List[Any],
+        headers: list[str],
+        values: list[Any],
     ) -> Optional[_PointFrame]:
         """Append plugin columns to the active point without a cache copy."""
         frame = self._active_point_frame
@@ -427,7 +428,7 @@ class PointPipeline:
             return frame
         return None
 
-    def get_current_row_cache(self) -> Dict[str, Any]:
+    def get_current_row_cache(self) -> dict[str, Any]:
         return dict(self._current_row_cache)
 
     def get_current_row_value(self, key: str, default: Any = None) -> Any:
@@ -438,7 +439,7 @@ class PointPipeline:
     def standalone_point_frame(
         self,
         position: Any,
-        values: List[Any],
+        values: list[Any],
         include_timestamps: bool,
     ) -> _PointFrame:
         """Build a frame for compatibility callers that only save a point."""
@@ -462,7 +463,7 @@ class PointPipeline:
     def point_frame_for_save(
         self,
         position: Any,
-        values: List[Any],
+        values: list[Any],
         include_timestamps: bool,
     ) -> _PointFrame:
         frame = self._active_point_frame
@@ -485,9 +486,9 @@ class PointPipeline:
         self,
         frame: _PointFrame,
         line_timestamp: float,
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """Publish a fully assembled frame using raw POSIX timestamps."""
-        last: Dict[str, Any] = {
+        last: dict[str, Any] = {
             "Position": (
                 float(frame.position)
                 if frame.position is not None
@@ -545,7 +546,7 @@ class PointPipeline:
     def point_frame_for_internal_commit(
         self,
         position: Any,
-        values: List[Any],
+        values: list[Any],
         include_timestamps: bool,
     ) -> _PointFrame:
         """Use the owned active frame without retraversing its raw readings."""
@@ -569,7 +570,7 @@ class PointPipeline:
     def prepare_legacy_point(
         self,
         position: Any,
-        values: List[Any],
+        values: list[Any],
         include_timestamps: bool,
     ) -> _PreparedPoint:
         frame = self.point_frame_for_save(
@@ -582,7 +583,7 @@ class PointPipeline:
     def prepare_internal_point(
         self,
         position: Any,
-        values: List[Any],
+        values: list[Any],
         include_timestamps: bool,
     ) -> _PreparedPoint:
         frame = self.point_frame_for_internal_commit(
@@ -716,7 +717,7 @@ class PointPipeline:
             return value.get("value", default)
         return value
 
-    def get_last_point_keys(self) -> List[str]:
+    def get_last_point_keys(self) -> list[str]:
         if not self._last_point:
             return []
         return list(self._last_point.keys())

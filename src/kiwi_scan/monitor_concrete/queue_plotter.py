@@ -10,8 +10,9 @@ import os
 import sys
 import threading
 import time
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
-from typing import Any, Deque, Dict, Iterable, List, Optional, Sequence, Tuple
+from typing import Any, Optional
 
 import numpy as np
 
@@ -29,7 +30,7 @@ class PlotSpec:
     """
 
     x: str
-    y: List[str]
+    y: list[str]
     title: str = ""
     xlabel: Optional[str] = None
     ylabel: Optional[str] = None
@@ -67,7 +68,7 @@ class QueuePlotterMonitor(BaseMonitor):
     DEFAULT_REFRESH_INTERVAL = 0.1
     EVENT_POLL_INTERVAL = 0.02  # keeps the window responsive between redraws
 
-    def __init__(self, parameters: Optional[Dict[str, Any]] = None):
+    def __init__(self, parameters: Optional[dict[str, Any]] = None):
         self.parameters = parameters or {}
         self.logger = logging.getLogger(f"{__name__}.{self.__class__.__name__}")
         self.max_points = self._positive_int("max_points", self.DEFAULT_MAX_POINTS)
@@ -77,7 +78,7 @@ class QueuePlotterMonitor(BaseMonitor):
         self.keep_open = bool(self.parameters.get("keep_open", False))
         # Scan thread -> GUI thread hand-off: collections.deque.append/popleft are fast and atomic with GIL (lock) 
         # update() never blocks. When the GUI falls behind by more than max_points rows, the oldest are lost.
-        self.pending: Deque[Tuple[float, List[Any]]] = collections.deque(maxlen=self.max_points)
+        self.pending: collections.deque[tuple[float, list[Any]]] = collections.deque(maxlen=self.max_points)
         self._points_received = 0  # written by the scan thread only
         self._points_drained = 0   # written by the GUI thread only
         self.root: Optional[Any] = None  # Will be set in start() when GUI is available.
@@ -86,7 +87,7 @@ class QueuePlotterMonitor(BaseMonitor):
         self._headless = False
         self._closed_by_user = False
         self._start_time: Optional[float] = None
-        self.signal_names: List[str] = []
+        self.signal_names: list[str] = []
         # Plot history (ring buffer), 2-D NumPy array of shape (number of signals, max_points)
         # slot:    0    1    2    3    4
         # t     [ 5.0  6.0  2.0  3.0  4.0 ]   <- points 5,6 overwrote 0,1
@@ -94,8 +95,8 @@ class QueuePlotterMonitor(BaseMonitor):
         # det2  [ ...                      ]
         self._buffer: Optional[np.ndarray] = None
         self._buffer_count = 0  # total points written into the ring buffer
-        self._lines: List[Tuple[Any, List[Tuple[Any, int, int]]]] = []
-        self.plot_specs: List[PlotSpec] = []
+        self._lines: list[tuple[Any, list[tuple[Any, int, int]]]] = []
+        self.plot_specs: list[PlotSpec] = []
         self.x_signal = None  # backward-compatible single-plot setter support
         self.y_signal = None
 
@@ -118,7 +119,7 @@ class QueuePlotterMonitor(BaseMonitor):
         return value
 
     @staticmethod
-    def _print_config(parameters: Dict[str, Any]) -> Dict[str, Any]:
+    def _print_config(parameters: dict[str, Any]) -> dict[str, Any]:
         """Return the nested monitor.print configuration block."""
         raw = parameters.get("print", {})
         if raw is False:
@@ -221,7 +222,7 @@ class QueuePlotterMonitor(BaseMonitor):
         self._start_gui()
         self.logger.debug("QueuePlotterMonitor signals=%r plots=%r", self.signal_names, self.plot_specs)
 
-    def update(self, vals: List[Any]) -> None:
+    def update(self, vals: list[Any]) -> None:
         if self._print_enabled:
             self._row_formatter.write(vals)
 
@@ -261,9 +262,9 @@ class QueuePlotterMonitor(BaseMonitor):
     @classmethod
     def _parse_plot_specs(
         cls,
-        parameters: Dict[str, Any],
+        parameters: dict[str, Any],
         available_channels: Sequence[str],
-    ) -> List[PlotSpec]:
+    ) -> list[PlotSpec]:
         available = list(available_channels)
         raw_specs = parameters.get("plots") or []
 
@@ -275,7 +276,7 @@ class QueuePlotterMonitor(BaseMonitor):
         if not isinstance(raw_specs, list):
             raise TypeError("monitor.plots must be a list of plot specifications")
 
-        specs: List[PlotSpec] = []
+        specs: list[PlotSpec] = []
         for idx, item in enumerate(raw_specs, start=1):
             if not isinstance(item, dict):
                 raise TypeError(f"monitor.plots[{idx}] must be a mapping")
@@ -308,7 +309,7 @@ class QueuePlotterMonitor(BaseMonitor):
         return specs
 
     @staticmethod
-    def _normalize_y_names(raw_y: Any) -> List[str]:
+    def _normalize_y_names(raw_y: Any) -> list[str]:
         if isinstance(raw_y, str):
             names = [raw_y]
         elif isinstance(raw_y, (list, tuple)):
@@ -389,7 +390,7 @@ class QueuePlotterMonitor(BaseMonitor):
         tk, _ttk = self._import_tk()
         self._tk = tk
 
-    def _create_plot_canvas(self, plt: Any) -> Tuple[Any, List[Any]]:
+    def _create_plot_canvas(self, plt: Any) -> tuple[Any, list[Any]]:
         """Create the figure and axes required by the configured plots."""
         if self.plot_specs:
             fig, axes = plt.subplots(

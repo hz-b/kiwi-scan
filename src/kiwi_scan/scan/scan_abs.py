@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MIT
 
 from abc import ABC, abstractmethod
-from typing import Any, Dict, List, Optional
+from typing import Any, Optional
 
 from kiwi_scan.actuator.single import AbstractActuator
 from kiwi_scan.datamodels import ScanConfig
@@ -25,7 +25,7 @@ class ScanABC(ABC):
         """Initialize scan with configuration."""
 
     @abstractmethod
-    def scan(self, positions: Dict[str, List[Any]], monitor: Optional[BaseMonitor] = None) -> None:
+    def scan(self, positions: dict[str, list[Any]], monitor: Optional[BaseMonitor] = None) -> None:
         """Perform the scan for the given positions."""
 
     @abstractmethod
@@ -92,7 +92,7 @@ class ScanABC(ABC):
         """
 
     @abstractmethod
-    def get_current_row_cache(self) -> Dict[str, Any]:
+    def get_current_row_cache(self) -> dict[str, Any]:
         """Return the current in-progress scan row before it is written."""
 
     @abstractmethod
@@ -104,6 +104,6 @@ class ScanABC(ABC):
         """Return the actuator object by name (for sharing)."""
 
     @abstractmethod
-    def get_actuators(self) -> Dict[str, AbstractActuator]:
+    def get_actuators(self) -> dict[str, AbstractActuator]:
         """Return the full actuator mapping (for sharing / composition)."""
 

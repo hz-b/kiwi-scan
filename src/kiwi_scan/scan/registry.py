@@ -10,18 +10,18 @@ import os
 import sys
 from importlib.abc import ExecutionLoader
 from pathlib import Path
-from typing import Callable, Dict, List, Optional, Set
+from typing import Callable, Optional
 
 logger = logging.getLogger(__name__)
 
 SCAN_ENVVAR = "KIWI_SCAN_SCAN_PATH"
 
 # name -> class
-SCAN_REGISTRY: Dict[str, type] = {}
+SCAN_REGISTRY: dict[str, type] = {}
 
 _BUILTINS_REGISTERED = False
 # Every external file is executed at most once per process, even if it fails.
-_ATTEMPTED_EXTERNAL_SCAN_FILES: Set[Path] = set()
+_ATTEMPTED_EXTERNAL_SCAN_FILES: set[Path] = set()
 
 
 def register_scan_class(name: str, cls: type, *, replace: bool = False) -> None:
@@ -145,6 +145,6 @@ def load_all_scan_types(raise_on_error: bool = False) -> None:
                 continue
             _import_external_scan_file(pyfile, raise_on_error=raise_on_error)
 
-def get_available_scan_types() -> List[str]:
+def get_available_scan_types() -> list[str]:
     load_all_scan_types()
     return sorted(SCAN_REGISTRY.keys())

@@ -1,7 +1,8 @@
 # SPDX-FileCopyrightText: 2026 Helmholtz-Zentrum Berlin für Materialien und Energie GmbH
 # SPDX-License-Identifier: MIT
 
-from typing import Any, ClassVar, Dict, Mapping, Optional, Type, Union
+from collections.abc import Mapping
+from typing import Any, ClassVar, Optional, Union
 
 from kiwi_scan.actuator.single import AbstractActuator
 from kiwi_scan.actuator_concrete.single_epics import EpicsActuator
@@ -23,7 +24,7 @@ class ActuatorFactory:
         actuator = ActuatorFactory.create(config)
     """
     # Registry mapping type keys to actuator classes
-    _registry: ClassVar[Dict[str, Type[AbstractActuator]]] = {
+    _registry: ClassVar[dict[str, type[AbstractActuator]]] = {
         'epics': EpicsActuator,
         'sim': SimulatedActuator,
     }
@@ -73,14 +74,14 @@ def create_actuator(config: ActuatorConfig) -> AbstractActuator:
 
 def create_actuators(
     configs: Mapping[str, ActuatorConfigLike],
-) -> Dict[str, AbstractActuator]:
+) -> dict[str, AbstractActuator]:
     """ 
     Create a named collection of actuators from config objects or mappings.
     """
     if not isinstance(configs, Mapping) or not configs:
         raise ValueError("Config has no 'actuators:' mapping (or it's empty).")
 
-    actuators: Dict[str, AbstractActuator] = {}
+    actuators: dict[str, AbstractActuator] = {}
     for name, raw_config in configs.items():
         if isinstance(raw_config, ActuatorConfig):
             config = raw_config

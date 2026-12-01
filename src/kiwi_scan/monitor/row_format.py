@@ -7,8 +7,9 @@ import csv
 import json
 import logging
 import sys
+from collections.abc import Iterable
 from datetime import datetime, timezone
-from typing import Any, Dict, Iterable, List, Optional, Protocol, TextIO
+from typing import Any, Optional, Protocol, TextIO
 
 
 class MonitorValueFormatter:
@@ -91,7 +92,7 @@ class MonitorRowFormatter:
 
     def __init__(
         self,
-        parameters: Optional[Dict[str, Any]] = None,
+        parameters: Optional[dict[str, Any]] = None,
         *,
         out: Optional[TextIO] = None,
         logger: Optional[logging.Logger] = None,
@@ -110,7 +111,7 @@ class MonitorRowFormatter:
             ),
             logger=self.logger,
         )
-        self.signal_names: List[str] = []
+        self.signal_names: list[str] = []
         self._writer: Optional[RowWriter] = None
         self._out = out or sys.stdout
         self._rows_written = 0
@@ -142,7 +143,7 @@ class MonitorRowFormatter:
         else:
             self._writer = None
 
-    def write(self, vals: List[Any]) -> None:
+    def write(self, vals: list[Any]) -> None:
         if len(vals) != len(self.signal_names):
             self.logger.debug(
                 "Value/header count mismatch: values=%d signals=%d. Using available order and fallback names for extra values.",
@@ -176,16 +177,16 @@ class MonitorRowFormatter:
         except Exception:
             self.logger.info("Failed to flush monitor output stream", exc_info=True)
 
-    def headers(self) -> List[str]:
-        headers: List[str] = []
+    def headers(self) -> list[str]:
+        headers: list[str] = []
         for name in self.signal_names:
             headers.append(name)
             if self.include_timestamps:
                 headers.append(f"TS-ISO8601-{name}")
         return headers
 
-    def row(self, vals: List[Any]) -> List[str]:
-        row: List[str] = []
+    def row(self, vals: list[Any]) -> list[str]:
+        row: list[str] = []
         for item in vals:
             row.append(
                 self.value_formatter.format_value(
@@ -200,8 +201,8 @@ class MonitorRowFormatter:
                 )
         return row
 
-    def json_obj(self, vals: List[Any]) -> Dict[str, Any]:
-        obj: Dict[str, Any] = {}
+    def json_obj(self, vals: list[Any]) -> dict[str, Any]:
+        obj: dict[str, Any] = {}
         for idx, item in enumerate(vals):
             name = self.signal_names[idx] if idx < len(self.signal_names) else f"col{idx}"
             obj[name] = self.value_formatter.extract_value(item)

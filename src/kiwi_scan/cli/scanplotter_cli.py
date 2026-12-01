@@ -4,7 +4,6 @@
 import argparse
 import logging
 from pathlib import Path
-from typing import List
 
 from kiwi_scan.data.manifestwriter import ManifestResolver
 from kiwi_scan.postmortem import PostMortemConfig, SeriesSpec, plot_postmortem
@@ -21,7 +20,7 @@ def _series_usage() -> str:
     return "expected column=NAME[,file=PATH|auto,axis=N,label=TEXT,type=scan|meta]"
 
 
-def parse_series_args(args: List[str]) -> List[SeriesSpec]:
+def parse_series_args(args: list[str]) -> list[SeriesSpec]:
     """
     Parse specs of form:
         column=NAME[,file=PATH|auto,axis=N,label=TEXT,type=scan|meta]
@@ -33,7 +32,7 @@ def parse_series_args(args: List[str]) -> List[SeriesSpec]:
         ValueError: if a spec is malformed. The CLI catches this and turns it
         into an argparse-style error without a traceback.
     """
-    result: List[SeriesSpec] = []
+    result: list[SeriesSpec] = []
     for spec in args:
         kv = {}
         for part in spec.split(","):
@@ -73,7 +72,7 @@ def parse_series_args(args: List[str]) -> List[SeriesSpec]:
     return result
 
 
-def _resolve_manifest_series(series: List[SeriesSpec], args: argparse.Namespace) -> None:
+def _resolve_manifest_series(series: list[SeriesSpec], args: argparse.Namespace) -> None:
     unresolved = [s for s in series if s.file.strip().lower() in _AUTO_FILE_VALUES]
     if not unresolved:
         return

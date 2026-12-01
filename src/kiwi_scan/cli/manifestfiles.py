@@ -6,7 +6,7 @@ from __future__ import annotations
 import argparse
 import os
 import sys
-from typing import List, Optional
+from typing import Optional
 
 from kiwi_scan.data.manifestwriter import (
     ManifestArchiveDeleter,
@@ -16,7 +16,7 @@ from kiwi_scan.data.manifestwriter import (
 from kiwi_scan.scan.tools import set_valid_logging_level
 
 
-def main(argv: Optional[List[str]] = None) -> int:
+def main(argv: Optional[list[str]] = None) -> int:
     parser = argparse.ArgumentParser(
         prog="manifestfiles",
         description=(

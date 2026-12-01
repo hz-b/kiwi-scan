@@ -21,7 +21,7 @@ from __future__ import annotations
 
 import math
 from collections import deque
-from typing import Any, Deque, Dict, List, Optional, Tuple
+from typing import Any, Optional
 
 import numpy as np
 
@@ -37,10 +37,10 @@ STATUS_READY = "ready"
 STATUS_ERROR = "error"
 
 # A snapshot handed to the worker: (newest scan index, timestamps, values).
-Snapshot = Tuple[int, Tuple[float, ...], Tuple[float, ...]]
+Snapshot = tuple[int, tuple[float, ...], tuple[float, ...]]
 
 
-def _parse_signal(parameters: Dict[str, Any]) -> str:
+def _parse_signal(parameters: dict[str, Any]) -> str:
     signal = parameters.get("signal")
     if not isinstance(signal, str) or not signal.strip():
         raise ValueError(
@@ -50,7 +50,7 @@ def _parse_signal(parameters: Dict[str, Any]) -> str:
     return signal.strip()
 
 
-def _parse_window(parameters: Dict[str, Any]) -> int:
+def _parse_window(parameters: dict[str, Any]) -> int:
     window = parameters.get("window", DEFAULT_WINDOW)
     # bool is an int subclass; reject it and any non-integral number.
     if isinstance(window, bool) or not isinstance(window, (int, float)) \
@@ -62,7 +62,7 @@ def _parse_window(parameters: Dict[str, Any]) -> int:
     return int(window)
 
 
-def fit_line(times: Tuple[float, ...], values: Tuple[float, ...]) -> Tuple[float, float]:
+def fit_line(times: tuple[float, ...], values: tuple[float, ...]) -> tuple[float, float]:
     """
     Least-squares fit of ``value = slope * (time - times[0]) + offset``.
 
@@ -99,7 +99,7 @@ class MotionRatePlugin(AsyncScanPlugin):
     Worker thread (``process_data_snapshot``): fit the copied window only.
     """
 
-    HEADERS: Tuple[str, ...] = (
+    HEADERS: tuple[str, ...] = (
         "MotionRateStatus",
         "MotionRateIndex",
         "MotionRateSlope",
@@ -109,7 +109,7 @@ class MotionRatePlugin(AsyncScanPlugin):
     def __init__(
         self,
         name: str,
-        parameters: Optional[Dict[str, Any]] = None,
+        parameters: Optional[dict[str, Any]] = None,
         scan: Optional[Any] = None,
     ) -> None:
         # Validate before super().__init__() so an invalid configuration does
@@ -118,11 +118,11 @@ class MotionRatePlugin(AsyncScanPlugin):
         self._signal = _parse_signal(params)
         self._timestamp_key = TIMESTAMP_PREFIX + self._signal
         self._window = _parse_window(params)
-        self._headers: List[str] = list(self.HEADERS)
+        self._headers: list[str] = list(self.HEADERS)
         self._defaults = [STATUS_PENDING, -1, math.nan, math.nan]
         # Scan-thread state: only build_data_snapshot() and on_start() touch it.
-        self._times: Deque[float] = deque(maxlen=self._window)
-        self._values: Deque[float] = deque(maxlen=self._window)
+        self._times: deque[float] = deque(maxlen=self._window)
+        self._values: deque[float] = deque(maxlen=self._window)
         self._missing_reported = False
         super().__init__(name=name, parameters=params, scan=scan)
 
@@ -134,11 +134,11 @@ class MotionRatePlugin(AsyncScanPlugin):
     def window(self) -> int:
         return self._window
 
-    def get_headers(self, timestamps: bool) -> List[str]:
+    def get_headers(self, timestamps: bool) -> list[str]:
         del timestamps  # plugin columns are value-only
         return self._headers
 
-    def get_async_default_values(self) -> List[Any]:
+    def get_async_default_values(self) -> list[Any]:
         return list(self._defaults)
 
     def on_start(self) -> None:
@@ -146,7 +146,7 @@ class MotionRatePlugin(AsyncScanPlugin):
         self._values.clear()
         self._missing_reported = False
 
-    def _read_sample(self) -> Optional[Tuple[float, float]]:
+    def _read_sample(self) -> Optional[tuple[float, float]]:
         """Return (timestamp, value) of the current point, or None if invalid."""
         scan = self.scan
         if scan is None:
@@ -187,7 +187,7 @@ class MotionRatePlugin(AsyncScanPlugin):
             return None
         return idx, tuple(self._times), tuple(self._values)
 
-    def process_data_snapshot(self, data_snapshot: Snapshot) -> List[Any]:
+    def process_data_snapshot(self, data_snapshot: Snapshot) -> list[Any]:
         """Worker thread: fit the copied window. Uses only the snapshot."""
         idx, times, values = data_snapshot
         slope, offset = fit_line(times, values)

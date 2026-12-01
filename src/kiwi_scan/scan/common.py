@@ -11,7 +11,7 @@ import threading
 # import pdb
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from contextlib import ExitStack
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Callable, Optional
 
 from kiwi_scan.actuator.factory import create_actuator
 from kiwi_scan.actuator.single import AbstractActuator, PvEvent
@@ -389,7 +389,7 @@ class BaseScan(ScanABC):
         """ Connect actuators from the already validated scan configuration. """
         logger.debug("Init Actuators")
 
-        actuators: Dict[str, AbstractActuator] = {}
+        actuators: dict[str, AbstractActuator] = {}
         for name, cfg in self.cfg.actuators.items():
             logger.info("Creating actuator '%s' → PV='%s', RB_PV='%s'", name, cfg.pv, cfg.rb_pv)
             actuators[name] = create_actuator(cfg)
@@ -498,7 +498,7 @@ class BaseScan(ScanABC):
             logger.debug("Failed to read metadata monitor drop count", exc_info=True)
             return 0
 
-    def read_detectors(self) -> List[Any]:
+    def read_detectors(self) -> list[Any]:
         """Return one ordered reading per configured detector PV."""
         return self._detector_reader.read()
 
@@ -519,9 +519,9 @@ class BaseScan(ScanABC):
         *,
         idx: int,
         pos: Any,
-        values: List[Any],
-        headers: Optional[List[str]] = None,
-        provider_values: Optional[List[Any]] = None,
+        values: list[Any],
+        headers: Optional[list[str]] = None,
+        provider_values: Optional[list[Any]] = None,
         line_timestamp: Optional[float] = None,
         clear: bool = True,
     ) -> _PointFrame:
@@ -538,7 +538,7 @@ class BaseScan(ScanABC):
     
     
 
-    def get_current_row_cache(self) -> Dict[str, Any]:
+    def get_current_row_cache(self) -> dict[str, Any]:
         """Return a copy of the current scan-line cache."""
         return self._point_pipeline.get_current_row_cache()
 
@@ -549,9 +549,9 @@ class BaseScan(ScanABC):
     def _commit_point_async(
         self,
         position: Any,
-        detector_values: List[Any],
+        detector_values: list[Any],
         include_timestamps: Optional[bool] = None,
-    ) -> List[Any]:
+    ) -> list[Any]:
         """Publish a point using the output policy fixed at initialization."""
         del include_timestamps  # retained only for legacy/custom-scan compatibility
         point = self._point_pipeline.prepare_internal_point(
@@ -612,7 +612,7 @@ class BaseScan(ScanABC):
         """Return the last-acquired datapoint by column name."""
         return self._point_pipeline.get_value(name, default=default, with_metadata=with_metadata)
 
-    def get_last_point_keys(self) -> List[str]:
+    def get_last_point_keys(self) -> list[str]:
         """Return the currently available keys for get_value()."""
         return self._point_pipeline.get_last_point_keys()
 
@@ -782,9 +782,9 @@ class BaseScan(ScanABC):
         self,
         index: int,
         position: Any,
-    ) -> List[Any]:
+    ) -> list[Any]:
         """Run point plugins and expose each result to subsequent plugins."""
-        plugin_values: List[Any] = []
+        plugin_values: list[Any] = []
         try:
             for plugin in self.plugins:
                 data = plugin.on_scan_point(index, position)
@@ -800,7 +800,7 @@ class BaseScan(ScanABC):
 
     def _move_scan_step(
         self,
-        positions: Dict[str, List[Any]],
+        positions: dict[str, list[Any]],
         index: int,
     ) -> bool:
         """Issue all actuator moves for one scan step.
@@ -977,7 +977,7 @@ class BaseScan(ScanABC):
             logger.debug("Starting monitor")
             monitor.start(monitor_headers, headers=monitor_headers)
 
-        scan_errors: List[Exception] = []
+        scan_errors: list[Exception] = []
 
         def _run_scan() -> None:
             ensure_ca_context()
@@ -1197,7 +1197,7 @@ class BaseScan(ScanABC):
 
         return act
 
-    def get_actuators(self) -> Dict[str, AbstractActuator]:
+    def get_actuators(self) -> dict[str, AbstractActuator]:
         """
         Return the full actuator mapping (name -> actuator object).
 

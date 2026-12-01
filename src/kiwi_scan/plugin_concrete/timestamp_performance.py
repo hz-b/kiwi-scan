@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import math
 import time
-from typing import Any, Dict, List, Optional
+from typing import Any, Optional
 
 from kiwi_scan.plugin.base import ScanPlugin
 from kiwi_scan.plugin.context import ScanPluginContext
@@ -28,7 +28,7 @@ class TimestampPerformancePlugin(ScanPlugin):
     def __init__(
         self,
         name: str,
-        parameters: Optional[Dict[str, Any]] = None,
+        parameters: Optional[dict[str, Any]] = None,
         scan: Optional[ScanPluginContext] = None,
     ) -> None:
         super().__init__(name=name, parameters=parameters, scan=scan)
@@ -43,12 +43,12 @@ class TimestampPerformancePlugin(ScanPlugin):
         ]
 
         self._previous_point_time: Optional[float] = None
-        self._previous_timestamp: Dict[str, float] = {}
+        self._previous_timestamp: dict[str, float] = {}
 
         self.logger.debug("Timestamp columns: %s", self._timestamp_columns)
 
-    def get_headers(self, timestamps: bool) -> List[str]:
-        headers: List[str] = ["PerfPointDeltaS"]
+    def get_headers(self, timestamps: bool) -> list[str]:
+        headers: list[str] = ["PerfPointDeltaS"]
         for timestamp_column in self._timestamp_columns:
             source = timestamp_column[len(self.TIMESTAMP_PREFIX):]
             headers.extend(
@@ -59,14 +59,14 @@ class TimestampPerformancePlugin(ScanPlugin):
             )
         return self.expand_headers(headers, timestamps)
 
-    def get_values(self, idx: int, pos: Any) -> List[Any]:
+    def get_values(self, idx: int, pos: Any) -> list[Any]:
         del idx, pos
 
         reference_time = float(time.time())
         point_delta = self._diff(reference_time, self._previous_point_time)
         self._previous_point_time = reference_time
 
-        values: List[float] = [point_delta]
+        values: list[float] = [point_delta]
 
         for timestamp_column in self._timestamp_columns:
             raw_timestamp = (

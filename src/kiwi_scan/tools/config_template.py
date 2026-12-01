@@ -4,7 +4,7 @@
 """Create complete scan-configuration templates from the data model."""
 
 from dataclasses import asdict
-from typing import Any, Dict
+from typing import Any
 
 import yaml
 
@@ -25,7 +25,7 @@ def default_scan_config() -> ScanConfig:
     return ScanConfig(actuators={}, detector_pvs=[])
 
 
-def scan_config_to_dict(config: ScanConfig) -> Dict[str, Any]:
+def scan_config_to_dict(config: ScanConfig) -> dict[str, Any]:
     """Convert a scan config to the preferred public YAML structure."""
     data = asdict(config)
 
@@ -35,7 +35,7 @@ def scan_config_to_dict(config: ScanConfig) -> Dict[str, Any]:
     return data
 
 
-def _examples() -> Dict[str, Any]:
+def _examples() -> dict[str, Any]:
     """Build examples with illustrative required values and model defaults."""
     actuator = ActuatorConfig(pv="EXAMPLE:MOTOR", jog=JogConfig())
     triggers = ScanTriggers(before=[TriggerAction(pv="EXAMPLE:TRIGGER", value=1)])

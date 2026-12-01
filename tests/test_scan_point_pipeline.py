@@ -9,7 +9,7 @@ import unittest
 from collections import defaultdict
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Any, Callable, ClassVar, Dict, List
+from typing import Any, Callable, ClassVar
 from unittest.mock import MagicMock, patch
 
 from kiwi_scan.scan._point_frame import _DetectorLayout
@@ -28,7 +28,7 @@ class _PipelineScan(BaseScan):
         timestamp_output_format: str = "iso8601",
     ) -> None:
         self.detector_pvs = [SimpleNamespace(pvname="DET")]
-        self.plugins: List[Any] = []
+        self.plugins: list[Any] = []
         self.include_timestamps = include_timestamps
         self.timestamp_output_format = timestamp_output_format
         self.performance = PerformanceTracker(enabled=False)
@@ -53,21 +53,21 @@ class _Plugin:
         scan: _PipelineScan,
         header: str,
         timestamp: float,
-        calculate: Callable[[Dict[str, Any]], float],
+        calculate: Callable[[dict[str, Any]], float],
     ) -> None:
         self.scan = scan
         self.header = header
         self.timestamp = timestamp
         self.calculate = calculate
-        self.seen_rows: List[Dict[str, Any]] = []
-        self.seen_completed_values: List[Any] = []
+        self.seen_rows: list[dict[str, Any]] = []
+        self.seen_completed_values: list[Any] = []
 
-    def get_headers(self, timestamps: bool) -> List[str]:
+    def get_headers(self, timestamps: bool) -> list[str]:
         if timestamps:
             return [self.header, "TS-" + self.header]
         return [self.header]
 
-    def on_scan_point(self, _index: int, _position: Any) -> List[Dict[str, Any]]:
+    def on_scan_point(self, _index: int, _position: Any) -> list[dict[str, Any]]:
         row = self.scan.get_current_row_cache()
         self.seen_rows.append(row)
         self.seen_completed_values.append(self.scan.get_value("DET"))
@@ -93,13 +93,13 @@ class _IsoValue:
 class _Clock:
     """Clock replacement covering the datetime operations used by BaseScan."""
 
-    TIMESTAMPS: ClassVar[Dict[float, str]] = {
+    TIMESTAMPS: ClassVar[dict[float, str]] = {
         100.25: "line-time",
         101.25: "detector-time",
         102.25: "plugin-one-time",
         103.25: "plugin-two-time",
     }
-    converted: ClassVar[List[float]] = []
+    converted: ClassVar[list[float]] = []
 
     @classmethod
     def reset(cls) -> None:
@@ -119,7 +119,7 @@ class _Clock:
 class _CountingReading(dict):
     def __init__(self, value: Any, timestamp: float) -> None:
         super().__init__(value=value, timestamp=timestamp)
-        self.get_calls: Dict[str, int] = defaultdict(int)
+        self.get_calls: dict[str, int] = defaultdict(int)
 
     def get(self, key: str, default: Any = None) -> Any:
         self.get_calls[key] += 1
@@ -130,8 +130,8 @@ def _process_point(
     scan: _PipelineScan,
     index: int,
     position: float,
-    detector_values: List[Any],
-) -> List[Any]:
+    detector_values: list[Any],
+) -> list[Any]:
     scan._begin_point_frame(
         idx=index,
         pos=position,
@@ -254,24 +254,24 @@ class TestScanPointPipeline(unittest.TestCase):
 
     def test_async_snapshot_retains_point_n_after_point_n_plus_one_starts(self) -> None:
         scan = _PipelineScan(include_timestamps=False)
-        captured_snapshots: List[Dict[str, Any]] = []
-        observed_snapshots: List[Dict[str, Any]] = []
+        captured_snapshots: list[dict[str, Any]] = []
+        observed_snapshots: list[dict[str, Any]] = []
         snapshot_ready = threading.Event()
         inspect_snapshot = threading.Event()
 
-        def inspect_in_background(snapshot: Dict[str, Any]) -> None:
+        def inspect_in_background(snapshot: dict[str, Any]) -> None:
             snapshot_ready.set()
             inspect_snapshot.wait(timeout=1.0)
             observed_snapshots.append(snapshot)
 
         class SnapshotPlugin:
             @staticmethod
-            def get_headers(timestamps: bool) -> List[str]:
+            def get_headers(timestamps: bool) -> list[str]:
                 del timestamps
                 return ["ASYNC"]
 
             @staticmethod
-            def on_scan_point(_index: int, _position: Any) -> List[Dict[str, Any]]:
+            def on_scan_point(_index: int, _position: Any) -> list[dict[str, Any]]:
                 snapshot = scan.get_current_row_cache()
                 captured_snapshots.append(snapshot)
                 worker = threading.Thread(
@@ -283,7 +283,7 @@ class TestScanPointPipeline(unittest.TestCase):
                 return [{"value": len(captured_snapshots), "timestamp": 102.25}]
 
         scan.plugins = [SnapshotPlugin()]
-        snapshot_workers: List[threading.Thread] = []
+        snapshot_workers: list[threading.Thread] = []
         _process_point(scan, 0, 1.0, [{"value": 10.0, "timestamp": 101.25}])
         self.assertTrue(snapshot_ready.wait(timeout=1.0))
         scan._begin_point_frame(
@@ -321,12 +321,12 @@ class TestScanPointPipeline(unittest.TestCase):
 
         class BrokenPlugin:
             @staticmethod
-            def get_headers(timestamps: bool) -> List[str]:
+            def get_headers(timestamps: bool) -> list[str]:
                 del timestamps
                 return ["BROKEN"]
 
             @staticmethod
-            def on_scan_point(_index: int, _position: Any) -> List[Any]:
+            def on_scan_point(_index: int, _position: Any) -> list[Any]:
                 raise RuntimeError("plugin failed")
 
         scan.plugins = [BrokenPlugin()]

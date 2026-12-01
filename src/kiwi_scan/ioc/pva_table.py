@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import logging
 import time
-from typing import Dict, Optional
+from typing import Optional
 
 import pandas as pd
 from p4p import Value
@@ -19,7 +19,7 @@ logger = logging.getLogger(__name__)
 
 
 
-def pva_timestamp(timestamp: Optional[float] = None) -> Dict[str, int]:
+def pva_timestamp(timestamp: Optional[float] = None) -> dict[str, int]:
     """ 
     Get PVA time_t from POSIX timestamp
     Used as alternative to NTTable.wrap() for constructing value

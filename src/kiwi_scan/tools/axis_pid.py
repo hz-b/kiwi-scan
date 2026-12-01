@@ -3,7 +3,7 @@
 
 import logging
 from dataclasses import dataclass
-from typing import Optional, Tuple
+from typing import Optional
 
 logger = logging.getLogger(__name__)
 
@@ -87,7 +87,7 @@ def compute_axis(
     inputs: AxisPidInputs,
     gains: AxisPidGains,
     state: AxisPidState,
-) -> Tuple[AxisPidResult, AxisPidState]:
+) -> tuple[AxisPidResult, AxisPidState]:
     """
     This is made for a controller plugin for undulator control specific to HZB undulators.
     Signals are clamped to the input logic of the undulator CAN interface.

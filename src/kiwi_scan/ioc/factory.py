@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Dict, List, Optional
+from typing import TYPE_CHECKING, Optional
 
 from .controller import ScanIOCController
 from .datamodels import DataPVSpec
@@ -24,8 +24,8 @@ class GenericScanIOCOptions:
     config_file: Optional[str] = None
     config_dir: Optional[str] = None
     data_dir: Optional[str] = None
-    replacements: Dict[str, str] = field(default_factory=dict)
-    data_pvs: List[DataPVSpec] = field(default_factory=list)
+    replacements: dict[str, str] = field(default_factory=dict)
+    data_pvs: list[DataPVSpec] = field(default_factory=list)
     publish_period: float = 1.0
 
 

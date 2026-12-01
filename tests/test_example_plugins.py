@@ -20,7 +20,7 @@ import time
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Any, Dict, List
+from typing import Any
 from unittest.mock import patch
 
 from kiwi_scan.datamodels import ScanConfig
@@ -63,12 +63,12 @@ class FakeContext:
 
     def __init__(self) -> None:
         self.cfg = SimpleNamespace(detector_pvs=[])
-        self.row: Dict[str, Any] = {}
+        self.row: dict[str, Any] = {}
 
     def get_current_row_value(self, key: str, default: Any = None) -> Any:
         return self.row.get(key, default)
 
-    def get_current_row_cache(self) -> Dict[str, Any]:
+    def get_current_row_cache(self) -> dict[str, Any]:
         return dict(self.row)
 
     def get_value(self, name: str, *, default: Any = None, with_metadata: bool = False) -> Any:
@@ -82,7 +82,7 @@ class FakeContext:
         return {}
 
 
-def _wait_ready(plugin, ctx: FakeContext, idx: int, timeout: float = 2.0) -> List[Any]:
+def _wait_ready(plugin, ctx: FakeContext, idx: int, timeout: float = 2.0) -> list[Any]:
     """Repeat get_values() for the current row until a new fit is collected."""
     deadline = time.monotonic() + timeout
     values = plugin.get_values(idx, 0.0)
@@ -175,7 +175,7 @@ class TestMotionRatePlugin(unittest.TestCase):
     def _set_row(self, ts: Any, value: Any) -> None:
         self.ctx.row = {SIGNAL: value, TS_KEY: ts}
 
-    def _assert_shape(self, values: List[Any]) -> None:
+    def _assert_shape(self, values: list[Any]) -> None:
         self.assertEqual(len(values), len(self.headers))
 
     def test_headers(self) -> None:
@@ -249,7 +249,7 @@ class TestMotionRatePlugin(unittest.TestCase):
 
     def test_known_slope_through_plugin(self) -> None:
         # 3 units/s; sampled at 10 Hz.
-        values: List[Any] = []
+        values: list[Any] = []
         for idx in range(6):
             t = 0.1 * idx
             self._set_row(T0 + t, 7.0 + 3.0 * t)
@@ -299,15 +299,15 @@ class MotionRateTestSource(ScanPlugin):
     10 Hz sampling, 3 units/s, 7.0 at the first point.
     """
 
-    def get_headers(self, timestamps: bool) -> List[str]:
+    def get_headers(self, timestamps: bool) -> list[str]:
         del timestamps
         return ["SimEnergy"]
 
-    def get_values(self, idx: int, pos: Any) -> List[Any]:
+    def get_values(self, idx: int, pos: Any) -> list[Any]:
         del pos
         return [7.0 + 0.3 * idx]
 
-    def on_scan_point(self, idx: int, pos: Dict[str, Any]) -> List[Dict[str, Any]]:
+    def on_scan_point(self, idx: int, pos: dict[str, Any]) -> list[dict[str, Any]]:
         return [{"value": self.get_values(idx, pos)[0], "timestamp": T0 + 0.1 * idx}]
 
 

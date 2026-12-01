@@ -4,7 +4,8 @@
 from __future__ import annotations
 
 import logging
-from typing import Any, Callable, Dict, List, Mapping, Optional, Union
+from collections.abc import Mapping
+from typing import Any, Callable, Optional, Union
 
 from kiwi_scan.actuator.single import AbstractActuator, PvEvent
 from kiwi_scan.datamodels import (
@@ -17,7 +18,7 @@ from kiwi_scan.epics_wrapper import EpicsPV
 logger = logging.getLogger(__name__)
 
 RoleHandler = Callable[[PvEvent, SubscriptionConfig], None]
-ActuatorConfigLike = Union[ActuatorConfig, Dict[str, Any]]
+ActuatorConfigLike = Union[ActuatorConfig, dict[str, Any]]
 
 
 class SubscriptionManager:
@@ -36,10 +37,10 @@ class SubscriptionManager:
     """
     def __init__(
         self,
-        subscriptions: Optional[List[SubscriptionConfig]] = None,
+        subscriptions: Optional[list[SubscriptionConfig]] = None,
         *,
         actuator_configs: Optional[Mapping[str, ActuatorConfigLike]] = None,
-        actuators: Optional[Dict[str, AbstractActuator]] = None,
+        actuators: Optional[dict[str, AbstractActuator]] = None,
     ) -> None:
         """
         Manage runtime dependencies:
@@ -53,15 +54,15 @@ class SubscriptionManager:
             actuators:
                 Live actuator instances. They are inspected to find a backend that supports monitors.
         """
-        self._subscriptions: List[SubscriptionConfig] = list( subscriptions or [])
-        self._actuator_configs: Dict[str, ActuatorConfigLike] = dict( actuator_configs or {})
-        self._actuators: Dict[str, AbstractActuator] = dict( actuators or {})
+        self._subscriptions: list[SubscriptionConfig] = list( subscriptions or [])
+        self._actuator_configs: dict[str, ActuatorConfigLike] = dict( actuator_configs or {})
+        self._actuators: dict[str, AbstractActuator] = dict( actuators or {})
         
-        self._role_handlers: Dict[str, RoleHandler] = {}
+        self._role_handlers: dict[str, RoleHandler] = {}
 
         self._provider: Optional[AbstractActuator] = None
-        self._handles_by_name: Dict[str, Any] = {}
-        self._pvname_by_name: Dict[str, str] = {}
+        self._handles_by_name: dict[str, Any] = {}
+        self._pvname_by_name: dict[str, str] = {}
         self._started = False
 
     # ------------------------------------------------------------------

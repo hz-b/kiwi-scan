@@ -2,7 +2,6 @@
 # SPDX-License-Identifier: MIT
 
 import logging
-from typing import Dict, List
 
 from kiwi_scan.actuator.single import PvEvent
 from kiwi_scan.datamodels import ScanConfig, SubscriptionConfig
@@ -22,7 +21,7 @@ class LinearScan(BaseScan):
             raise ValueError("LinearScan requires at least one ScanDimension")
         logger.debug(f"Creating scan data points from scan dimensions: {self.scan_dimensions}")
         # build one linear positions array per actuator
-        self.positions: Dict[str, List[float]] = {}
+        self.positions: dict[str, list[float]] = {}
         for name in self.cfg.actuators:
             dim = next((d for d in self.scan_dimensions if d.actuator == name), None)
             if dim is None:

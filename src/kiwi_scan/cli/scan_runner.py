@@ -8,7 +8,7 @@ import math
 import os
 import signal
 import sys
-from typing import Dict, List, Optional
+from typing import Optional
 
 import kiwi_scan
 from kiwi_scan.data.manifestwriter import ManifestWriter
@@ -39,7 +39,7 @@ _DIM_OPTIONAL_KEYS = {"velocity"}
 _DIM_ALLOWED_KEYS = _DIM_REQUIRED_KEYS | _DIM_OPTIONAL_KEYS
 
 
-def _validate_dim_args(dim_args: List[str]) -> None:
+def _validate_dim_args(dim_args: list[str]) -> None:
     """
     Validate --dim syntax/keys before constructing ScanDimension objects.
     ScanDimension.from_dim_args raises low-level exceptions such as
@@ -49,7 +49,7 @@ def _validate_dim_args(dim_args: List[str]) -> None:
         if not spec or not spec.strip():
             raise ValueError("--dim must not be empty")
 
-        kv: Dict[str, str] = {}
+        kv: dict[str, str] = {}
         for part in spec.split(","):
             part = part.strip()
             if not part:
@@ -113,7 +113,7 @@ def _validate_dim_args(dim_args: List[str]) -> None:
                 ) from exc
 
 
-def _validate_scan_dimensions(scan_dimensions: List[ScanDimension]) -> None:
+def _validate_scan_dimensions(scan_dimensions: list[ScanDimension]) -> None:
     """Validate parsed scan dimensions before executing a scan."""
     for dim in scan_dimensions:
         for key in ("start", "stop", "velocity"):
@@ -157,7 +157,7 @@ def _safe_load_config_index(config_dir: str) -> dict:
     except FileNotFoundError:
         return {}
 
-def main(argv: Optional[List[str]] = None) -> int:
+def main(argv: Optional[list[str]] = None) -> int:
     data_dir = os.environ.get("KIWI_SCAN_DATA_DIR")
 
     # Parse common options first so standalone manifest creation needs no scan config.

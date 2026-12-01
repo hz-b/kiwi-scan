@@ -7,7 +7,7 @@ import logging
 import math
 import threading
 import time
-from typing import Any, Callable, Dict, Optional
+from typing import Any, Callable, Optional
 
 import epics
 
@@ -163,7 +163,7 @@ class EpicsPV:
         self.connection_timeout = float(connection_timeout) if connection_timeout is not None else max(10.0, self.timeout)
 
         self._pv: Optional[epics.PV] = None
-        self._callback_refs: Dict[int, Callable[..., None]] = {}
+        self._callback_refs: dict[int, Callable[..., None]] = {}
         self.last_written: Any = None
 
         logger.debug("Creating PV %s", pvname)
@@ -257,17 +257,17 @@ class EpicsPV:
         t = min(self.timeout, 1.0) if timeout is None else float(timeout)
         return pv.get(timeout=t, use_monitor=use_monitor)
     
-    def get_fast(self) -> Optional[Dict[str, Any]]:
+    def get_fast(self) -> Optional[dict[str, Any]]:
         if self._pv is None:
             return None
         return self._pv.get_with_metadata(use_monitor=True)
 
-    def get_with_metadata(self, *, use_monitor: bool = False, timeout: Optional[float] = None, full: Optional[bool] = False) -> Optional[Dict[str, Any]]:
+    def get_with_metadata(self, *, use_monitor: bool = False, timeout: Optional[float] = None, full: Optional[bool] = False) -> Optional[dict[str, Any]]:
         """ Return dict with value + timestamp-ish metadata. TODO: how about full meta data? """
         pv = self._require_pv()
         t = min(self.timeout, 0.2) if timeout is None else float(timeout)
 
-        def _do() -> Optional[Dict[str, Any]]:
+        def _do() -> Optional[dict[str, Any]]:
             if full:
                 meta = pv.get_with_metadata(use_monitor=use_monitor, timeout=t)
                 return meta
@@ -278,7 +278,7 @@ class EpicsPV:
                     return None
                 # pyepics has pv.timestamp, pv.severity, pv.status sometimes
                 timestamp = pv.timestamp
-                meta: Dict[str, Any] = {"value": val}
+                meta: dict[str, Any] = {"value": val}
                 meta["pvname"] = self.pvname
                 if timestamp is None:
                     logger.debug("No timestamp available for PV %s; using local time", self.pvname)

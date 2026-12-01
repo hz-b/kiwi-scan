@@ -7,7 +7,7 @@ import math
 import sys
 import unittest
 from types import SimpleNamespace
-from typing import Any, List, Optional, get_type_hints
+from typing import Any, Optional, get_type_hints
 from unittest.mock import call, patch
 from weakref import ProxyType
 
@@ -35,7 +35,7 @@ class _ContextScan(BaseScan):
     def __init__(self) -> None:
         self.cfg = SimpleNamespace(detector_pvs=["DET"])
         self.detector_pvs = [SimpleNamespace(pvname="DET")]
-        self.plugins: List[Any] = []
+        self.plugins: list[Any] = []
         self.actuators = {"energy": object()}
         self.include_timestamps = False
         self.timestamp_output_format = "iso8601"
@@ -53,11 +53,11 @@ class _ContextScan(BaseScan):
 
 
 class _ContextPlugin(ScanPlugin):
-    def get_headers(self, timestamps: bool) -> List[str]:
+    def get_headers(self, timestamps: bool) -> list[str]:
         del timestamps
         return []
 
-    def get_values(self, idx: int, pos: Any) -> List[Any]:
+    def get_values(self, idx: int, pos: Any) -> list[Any]:
         del idx, pos
         return []
 

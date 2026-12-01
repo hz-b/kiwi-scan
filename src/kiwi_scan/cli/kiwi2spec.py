@@ -4,12 +4,12 @@
 """Convenience CLI wrapper for SPEC export."""
 
 import sys
-from typing import List, Optional
+from typing import Optional
 
 from kiwi_scan.cli.convert import main as convert_main
 
 
-def main(argv: Optional[List[str]] = None) -> int:
+def main(argv: Optional[list[str]] = None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
     return convert_main(["--format", "spec"] + args, prog="kiwi2spec")
 

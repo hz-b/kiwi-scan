@@ -3,7 +3,7 @@
 
 import logging
 from dataclasses import dataclass
-from typing import List, Optional
+from typing import Optional
 
 import pandas as pd
 
@@ -25,7 +25,7 @@ class SeriesSpec:
 @dataclass
 class PostMortemConfig:
     x_column: str
-    series: List[SeriesSpec]
+    series: list[SeriesSpec]
     join_tolerance: float = 0.1
 
 

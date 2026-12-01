@@ -9,7 +9,7 @@ import numbers
 import re
 from datetime import datetime
 from pathlib import Path
-from typing import Any, List, Optional, Tuple, cast
+from typing import Any, Optional, cast
 
 import pandas as pd
 
@@ -227,7 +227,7 @@ class SpecWriter(ExportWriter):
 
     # ------------------------------------------- Data ----------------------------------------------
 
-    def _prepare_table(self, df: pd.DataFrame) -> Tuple[List[str], pd.DataFrame, List[str]]:
+    def _prepare_table(self, df: pd.DataFrame) -> tuple[list[str], pd.DataFrame, list[str]]:
         if df is None or df.empty:
             raise ValueError("Cannot write empty scan dataframe to SPEC")
 
@@ -254,7 +254,7 @@ class SpecWriter(ExportWriter):
         logger.debug("Prepared SPEC table output_columns=%d dropped_columns=%s", len(labels), dropped)
         return labels, table, dropped
 
-    def _convert_column(self, name: str, series: pd.Series) -> Tuple[Optional[pd.Series], str]:
+    def _convert_column(self, name: str, series: pd.Series) -> tuple[Optional[pd.Series], str]:
         label = self._label(name)
 
         if self._is_datetime_series(series):
@@ -345,7 +345,7 @@ class SpecWriter(ExportWriter):
         return _WHITESPACE_RE.sub("_", text)
 
     @staticmethod
-    def _unique_labels(labels: List[str]) -> List[str]:
+    def _unique_labels(labels: list[str]) -> list[str]:
         result = []
         counts = {}
         for label in labels:

@@ -4,14 +4,14 @@
 """Command-line adapter for the reusable detector printing function."""
 
 import argparse
-from typing import List, Optional
+from typing import Optional
 
 from kiwi_scan.datamodels import ScanConfig
 from kiwi_scan.tools.detectors import print_detector_values
 from kiwi_scan.yaml_loader import get_env_replacements, parse_replacements, yaml_loader
 
 
-def main(argv: Optional[List[str]] = None) -> int:
+def main(argv: Optional[list[str]] = None) -> int:
     parser = argparse.ArgumentParser(prog="kiwi-get", description="caget configured detector PVs once")
     parser.add_argument("--config-file", required=True)
     parser.add_argument("--replace", nargs="*", default=[], help="KEY=VALUE")

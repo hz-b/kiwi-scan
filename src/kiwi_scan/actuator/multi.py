@@ -3,7 +3,8 @@
 
 import threading
 import time
-from typing import Any, Optional, Sequence
+from collections.abc import Sequence
+from typing import Any, Optional
 
 from kiwi_scan.actuator.single import AbstractActuator
 from kiwi_scan.datamodels import ActuatorConfig

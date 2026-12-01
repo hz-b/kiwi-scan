@@ -8,7 +8,7 @@ from __future__ import annotations
 import argparse
 import logging
 from pathlib import Path
-from typing import List, Optional
+from typing import Optional
 
 from kiwi_scan.export import (
     available_writers,
@@ -150,7 +150,7 @@ def _exit_on_error(
 
     parser.exit(status, f"{prog}: error: {description}\n")
 
-def main(argv: Optional[List[str]] = None, *, prog: str = "kiwi_convert") -> int:
+def main(argv: Optional[list[str]] = None, *, prog: str = "kiwi_convert") -> int:
     parser = _build_parser(prog)
     args = parser.parse_args(argv)
 

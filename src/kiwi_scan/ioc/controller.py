@@ -9,7 +9,8 @@ import copy
 import logging
 import os
 import threading
-from typing import Any, Callable, Dict, Mapping, Optional, Sequence, Tuple
+from collections.abc import Mapping, Sequence
+from typing import Any, Callable, Optional
 
 from kiwi_scan.data.manifestwriter import ManifestWriter
 from kiwi_scan.datamodels import ScanConfig, ScanDimension
@@ -44,7 +45,7 @@ def default_config_dir() -> Optional[str]:
     logger.debug("Resolved default kiwi-scan config directory: %s", config_dir)
     return config_dir
 
-def _default_config_loader(config_dir: str, replacements: Mapping[str, str]) -> Dict[str, ScanConfig]:
+def _default_config_loader(config_dir: str, replacements: Mapping[str, str]) -> dict[str, ScanConfig]:
     """ 
     Production config loader, fake config loader in unit tests
     """
@@ -91,7 +92,7 @@ class ScanIOCController:
         data_dir: Optional[str] = None,
         replacements: Optional[Mapping[str, str]] = None,
         scan_factory: Optional[Callable[[str, ScanConfig, Optional[str]], Any]] = None,
-        config_loader: Optional[Callable[[str, Mapping[str, str]], Dict[str, ScanConfig]]] = None,
+        config_loader: Optional[Callable[[str, Mapping[str, str]], dict[str, ScanConfig]]] = None,
     ) -> None:
         if bool(config_name) == bool(config_file):
             raise ValueError("exactly one of config_name or config_file must be provided")
@@ -101,7 +102,7 @@ class ScanIOCController:
         self.config_file = config_file
         self.config_dir = config_dir or default_config_dir()
         self.data_dir = data_dir
-        self.replacements: Dict[str, str] = dict(replacements or {})
+        self.replacements: dict[str, str] = dict(replacements or {})
         
         self._scan_factory = scan_factory or _default_scan_factory
         self._config_loader = config_loader or _default_config_loader
@@ -299,7 +300,7 @@ class ScanIOCController:
             self.scan_type = scan_type
             self.message = f"scan type selected: {scan_type}"
 
-    def dimension_defaults(self) -> Tuple[str, float, float, int, float]:
+    def dimension_defaults(self) -> tuple[str, float, float, int, float]:
         """ Return default actuator/start/stop/steps/velocity values for IOC PVs. """
         dims = getattr(self.base_config, "scan_dimensions", None) or []
         if dims:

@@ -5,8 +5,9 @@ import logging
 import math
 import threading
 from abc import ABC, abstractmethod
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import Any, Callable, Dict, Mapping, Optional, Sequence
+from typing import Any, Callable, Optional
 
 from kiwi_scan.datamodels import ActuatorConfig
 
@@ -68,9 +69,9 @@ class AbstractActuator(ABC):
         self.q_delay: float = config.queueing_delay
 
         # --- Monitoring  -----------------------
-        self._monitors: Dict[str, Any] = {}                 # pvname -> backend monitor object (e.g. EpicsPV)
-        self._monitor_callbacks: Dict[str, list[MonitorCallback]] = {}
-        self._last_events: Dict[str, PvEvent] = {}
+        self._monitors: dict[str, Any] = {}                 # pvname -> backend monitor object (e.g. EpicsPV)
+        self._monitor_callbacks: dict[str, list[MonitorCallback]] = {}
+        self._last_events: dict[str, PvEvent] = {}
         self._monitor_lock = threading.RLock()
 
     def set_queueing_delay(self, delay: float) -> None:

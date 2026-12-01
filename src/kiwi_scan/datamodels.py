@@ -3,8 +3,9 @@
 
 import logging
 import math
+from collections.abc import Iterable
 from dataclasses import dataclass, field, fields
-from typing import Any, Dict, Iterable, List, Optional, Set, Union
+from typing import Any, Optional, Union
 
 logger = logging.getLogger(__name__)
 
@@ -30,7 +31,7 @@ def _finite_non_negative(name: str, value: Any) -> float:
     return result
 
 
-def filter_known_fields(cls, data: Dict[str, Any]) -> Dict[str, Any]:
+def filter_known_fields(cls, data: dict[str, Any]) -> dict[str, Any]:
     """Filter out unknown fields from a dict for a given dataclass."""
     known_fields = {f.name for f in fields(cls)}
     return {k: v for k, v in data.items() if k in known_fields}
@@ -116,7 +117,7 @@ class ActuatorConfig:
         return pv
 
     @classmethod
-    def from_dict(cls, data: Dict[str, Any]) -> "ActuatorConfig":
+    def from_dict(cls, data: dict[str, Any]) -> "ActuatorConfig":
         # 1) Extract & convert the jog block if it exists
         jog_raw = data.get("jog")
         if isinstance(jog_raw, dict):
@@ -186,7 +187,7 @@ class ScanDimension:
     velocity: float = 0.0
 
     @classmethod
-    def from_dict(cls, data: Dict[str, Any]) -> "ScanDimension":
+    def from_dict(cls, data: dict[str, Any]) -> "ScanDimension":
         """
         Construct a ScanDimension from a dict, filtering any unknown fields.
         """
@@ -197,18 +198,18 @@ class ScanDimension:
     def list_from_dicts(
         cls,
         data: Union[
-            Dict[str, Any],
-            List[Dict[str, Any]],
-            Dict[str, Dict[str, Any]]
+            dict[str, Any],
+            list[dict[str, Any]],
+            dict[str, dict[str, Any]]
         ]
-    ) -> List["ScanDimension"]:
+    ) -> "list[ScanDimension]":
         """
         Construct ScanDimension instances from:
         - a single dict with keys 'actuator', 'start', 'stop', 'steps'
         - a list of such dicts
         - a mapping of actuator name -> dict of start/stop/steps (e.g., from YAML under 'actuators')
         """
-        dims: List[ScanDimension] = []  # type: ignore
+        dims: list[ScanDimension] = []  # type: ignore
 
         # Mapping of actuator -> params dict
         if isinstance(data, dict) and all(isinstance(v, dict) for v in data.values()):
@@ -233,13 +234,13 @@ class ScanDimension:
     @classmethod
     def from_dim_args(
         cls,
-        dim_args: List[str]
-    ) -> List["ScanDimension"]:
+        dim_args: list[str]
+    ) -> list["ScanDimension"]:
         """
         Parse a list of CLI "--dim" strings into a flat list of ScanDimension.
         Each string must be of form: actuator=NAME,start=VAL,stop=VAL,steps=N
         """
-        def parse_single(dim_str: str) -> Dict[str, Any]:
+        def parse_single(dim_str: str) -> dict[str, Any]:
             parts = dim_str.split(',')
             kv = dict(part.split('=') for part in parts)
             return {
@@ -252,7 +253,7 @@ class ScanDimension:
 
         return [cls(**parse_single(s)) for s in dim_args]
 
-    def compute_positions_linear(self) -> List[float]:
+    def compute_positions_linear(self) -> list[float]:
         """
         Linearly generate a list of positions evenly spaced from start to stop.
         If steps < 2, returns [start].
@@ -264,8 +265,8 @@ class ScanDimension:
 
     @staticmethod
     def get_actuators(
-        dims: List["ScanDimension"]
-    ) -> List[str]:
+        dims: "list[ScanDimension]"
+    ) -> list[str]:
         """
         Extract actuator names from a list of ScanDimension.
         """
@@ -284,18 +285,18 @@ class TriggerAction:
 
 @dataclass
 class ScanTriggers:
-    before: List[TriggerAction] = field(default_factory=list)
-    on_point: List[TriggerAction] = field(default_factory=list)
-    after: List[TriggerAction] = field(default_factory=list)
-    monitor: List[TriggerAction] = field(default_factory=list)
+    before: list[TriggerAction] = field(default_factory=list)
+    on_point: list[TriggerAction] = field(default_factory=list)
+    after: list[TriggerAction] = field(default_factory=list)
+    monitor: list[TriggerAction] = field(default_factory=list)
 
     @classmethod
-    def from_dict(cls, data: Dict[str, Any]) -> "ScanTriggers":
+    def from_dict(cls, data: dict[str, Any]) -> "ScanTriggers":
         if not isinstance(data, dict):
             logger.debug("Invalid triggers block: expected mapping, got %r", data)
             raise ConfigError("Invalid triggers: expected a mapping")
 
-        def parse_action_list(key: str) -> List[TriggerAction]:
+        def parse_action_list(key: str) -> list[TriggerAction]:
             raw = data.get(key, [])
             path = f"triggers.{key}"
             if not isinstance(raw, list):
@@ -382,7 +383,7 @@ class SubscriptionConfig:
             )
 
     @classmethod
-    def from_dict(cls, data: Dict[str, Any]) -> "SubscriptionConfig":
+    def from_dict(cls, data: dict[str, Any]) -> "SubscriptionConfig":
         if not isinstance(data, dict):
             raise TypeError(f"Subscription entry must be a mapping, got {type(data).__name__}")
 
@@ -418,7 +419,7 @@ class SubscriptionConfig:
 
 def validate_subscription_names(subscriptions: Iterable[SubscriptionConfig]) -> None:
     """Reject duplicate names across all roles; distinct names may share a PV."""
-    seen_names: Set[str] = set()
+    seen_names: set[str] = set()
     for subscription in subscriptions:
         name = subscription.name
         if name in seen_names:
@@ -431,7 +432,7 @@ class PluginConfig:
     """Common plugin declaration with plugin-specific parameters left untyped."""
     type: str
     name: Optional[str] = None
-    parameters: Dict[str, Any] = field(default_factory=dict)
+    parameters: dict[str, Any] = field(default_factory=dict)
 
     def validate(self) -> None:
         """Validate only the common plugin envelope."""
@@ -443,7 +444,7 @@ class PluginConfig:
             raise TypeError("Plugin 'parameters' must be a mapping")
 
     @classmethod
-    def from_dict(cls, data: Dict[str, Any]) -> "PluginConfig":
+    def from_dict(cls, data: dict[str, Any]) -> "PluginConfig":
         if not isinstance(data, dict):
             raise TypeError(
                 f"Plugin entry must be a mapping, got {type(data).__name__}"
@@ -473,10 +474,10 @@ class MonitorConfig:
     ``monitor_type`` field. This block contains only monitor-specific
     parameters, similar to the ``parameters`` block used by plugins.
     """
-    parameters: Dict[str, Any] = field(default_factory=dict)
+    parameters: dict[str, Any] = field(default_factory=dict)
 
     @classmethod
-    def from_dict(cls, data: Optional[Dict[str, Any]]) -> "MonitorConfig":
+    def from_dict(cls, data: Optional[dict[str, Any]]) -> "MonitorConfig":
         if data is None:
             return cls()
         if not isinstance(data, dict):
@@ -502,13 +503,13 @@ class MonitorConfig:
 
 @dataclass
 class ScanConfig:
-    actuators: Dict[str, ActuatorConfig]
-    detector_pvs: List[str]
+    actuators: dict[str, ActuatorConfig]
+    detector_pvs: list[str]
     detector_pvs_monitor: bool = True
-    scan_dimensions: Optional[List[ScanDimension]] = None
-    parallel_scans: Optional[List[ScanDimension]] = None
-    nested_scans: Optional[List[ScanDimension]] = None
-    plugin_configs: List[PluginConfig] = field(default_factory=list)
+    scan_dimensions: Optional[list[ScanDimension]] = None
+    parallel_scans: Optional[list[ScanDimension]] = None
+    nested_scans: Optional[list[ScanDimension]] = None
+    plugin_configs: list[PluginConfig] = field(default_factory=list)
     monitor_type: Optional[str] = None
     monitor: MonitorConfig = field(default_factory=MonitorConfig)
     stop_pv: Optional[str] = None
@@ -523,10 +524,10 @@ class ScanConfig:
     data_writing_enabled: bool = True
     manifest_mode: str = "full"
     triggers: Optional[ScanTriggers] = None
-    metadata_pvs: List[str] = field(default_factory=list)          # EPICS PVs to monitor in parallel
-    metadata_constants: Dict[str, Any] = field(default_factory=dict)  # key/value string constants
+    metadata_pvs: list[str] = field(default_factory=list)          # EPICS PVs to monitor in parallel
+    metadata_constants: dict[str, Any] = field(default_factory=dict)  # key/value string constants
     metadata_file: str = "scan_metadata.txt"                        # sidecar filename
-    subscriptions: List[SubscriptionConfig] = field(default_factory=list)
+    subscriptions: list[SubscriptionConfig] = field(default_factory=list)
     detector_reader_strategy: str = "direct"
     detector_read_timeout: Optional[float] = None
 
@@ -536,7 +537,7 @@ class ScanConfig:
         if not isinstance(actuators_raw, dict):
             raise TypeError("'actuators' must be a mapping")
 
-        validated_actuators: Dict[str, ActuatorConfig] = {}
+        validated_actuators: dict[str, ActuatorConfig] = {}
         for name, actuator in actuators_raw.items():
             if isinstance(actuator, dict):
                 actuator = ActuatorConfig.from_dict(dict(actuator))
@@ -562,7 +563,7 @@ class ScanConfig:
         if not isinstance(subscriptions_raw, list):
             raise TypeError("'subscriptions' must be a list of mappings")
 
-        validated_subscriptions: List[SubscriptionConfig] = []
+        validated_subscriptions: list[SubscriptionConfig] = []
         for index, subscription in enumerate(subscriptions_raw):
             try:
                 if isinstance(subscription, dict):
@@ -631,9 +632,9 @@ class ScanConfig:
 
     @staticmethod
     def _parse_dimensions(
-        config_dict: Dict[str, Any],
+        config_dict: dict[str, Any],
         key: str,
-    ) -> Optional[List[ScanDimension]]:
+    ) -> Optional[list[ScanDimension]]:
         dimensions = config_dict.get(key)
         if dimensions is None:
             return None
@@ -646,15 +647,15 @@ class ScanConfig:
 
     @staticmethod
     def _parse_plugin_configs(
-        config_dict: Dict[str, Any],
-    ) -> List[PluginConfig]:
+        config_dict: dict[str, Any],
+    ) -> list[PluginConfig]:
         plugins_raw = config_dict.get("plugin_configs", [])
         if plugins_raw is None:
             plugins_raw = []
         if not isinstance(plugins_raw, list):
             raise TypeError("'plugin_configs' must be a list of mappings")
 
-        plugins: List[PluginConfig] = []
+        plugins: list[PluginConfig] = []
         for index, plugin_data in enumerate(plugins_raw):
             try:
                 if isinstance(plugin_data, PluginConfig):
@@ -669,8 +670,8 @@ class ScanConfig:
 
     @staticmethod
     def _parse_subscriptions(
-        config_dict: Dict[str, Any],
-    ) -> List[SubscriptionConfig]:
+        config_dict: dict[str, Any],
+    ) -> list[SubscriptionConfig]:
         subscriptions_raw = config_dict.get("subscriptions", [])
         if subscriptions_raw is None:
             subscriptions_raw = []
@@ -687,7 +688,7 @@ class ScanConfig:
         return subscriptions
 
     @staticmethod
-    def _parse_manifest_mode(config_dict: Dict[str, Any]) -> str:
+    def _parse_manifest_mode(config_dict: dict[str, Any]) -> str:
         manifest_mode = str(config_dict.get("manifest_mode", "full")).strip().lower()
         if manifest_mode not in {"full", "small", "off"}:
             raise ValueError(
@@ -698,7 +699,7 @@ class ScanConfig:
         return manifest_mode
 
     @classmethod
-    def from_dict(cls, config_dict: Dict[str, Any]) -> "ScanConfig":
+    def from_dict(cls, config_dict: dict[str, Any]) -> "ScanConfig":
         known_keys = {f.name for f in fields(cls)}
         logger.debug("Creating ScanConfig from dict, known_keys = %r", known_keys)
         actuators = {

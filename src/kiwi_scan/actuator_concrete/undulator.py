@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: MIT
 
 import logging
-from typing import Optional, Sequence
+from collections.abc import Sequence
+from typing import Optional
 
 from kiwi_scan.actuator.multi import MultiActuator
 from kiwi_scan.actuator.single import AbstractActuator, _close_created_pvs

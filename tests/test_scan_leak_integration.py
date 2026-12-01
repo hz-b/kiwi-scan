@@ -29,7 +29,7 @@ import threading
 import time
 import unittest
 import weakref
-from typing import Any, Dict, List, Optional
+from typing import Any, Optional
 from unittest import mock
 
 import epics
@@ -90,7 +90,7 @@ SETTLE_TIMEOUT_S = 3.0
 logger = logging.getLogger(__name__)
 
 
-def _make_config(positions: Dict[str, float], data_dir: str) -> ScanConfig:
+def _make_config(positions: dict[str, float], data_dir: str) -> ScanConfig:
     """Build a fresh ScanConfig (BaseScan mutates its config)."""
     cfg = ScanConfig.from_dict(yaml.safe_load(MONO_TWIN_YAML.replace("${PREFIX}", PREFIX)))
     cfg.scan_dimensions = [
@@ -101,7 +101,7 @@ def _make_config(positions: Dict[str, float], data_dir: str) -> ScanConfig:
     return cfg
 
 
-def _live(cls: type) -> List[Any]:
+def _live(cls: type) -> list[Any]:
     return [o for o in gc.get_objects() if isinstance(o, cls)]
 
 
@@ -122,7 +122,7 @@ def _open_fds() -> Optional[int]:
         return None
 
 
-def _snapshot() -> Dict[str, Any]:
+def _snapshot() -> dict[str, Any]:
     gc.collect()
     pvs = _live(epics.PV)
     return {
@@ -135,7 +135,7 @@ def _snapshot() -> Dict[str, Any]:
     }
 
 
-def _growth(baseline: Dict[str, Any], current: Dict[str, Any]) -> Dict[str, int]:
+def _growth(baseline: dict[str, Any], current: dict[str, Any]) -> dict[str, int]:
     return {
         key: current[key] - baseline[key]
         for key in baseline
@@ -143,7 +143,7 @@ def _growth(baseline: Dict[str, Any], current: Dict[str, Any]) -> Dict[str, int]
     }
 
 
-def _stable_snapshot() -> Dict[str, Any]:
+def _stable_snapshot() -> dict[str, Any]:
     """Snapshot once two consecutive snapshots agree (or after SETTLE_TIMEOUT_S)."""
     deadline = time.monotonic() + SETTLE_TIMEOUT_S
     previous = _snapshot()
@@ -156,7 +156,7 @@ def _stable_snapshot() -> Dict[str, Any]:
     return previous
 
 
-def _wait_settled(baseline: Dict[str, Any]) -> Dict[str, int]:
+def _wait_settled(baseline: dict[str, Any]) -> dict[str, int]:
     """Give threads time to exit; return what still grew after SETTLE_TIMEOUT_S."""
     deadline = time.monotonic() + SETTLE_TIMEOUT_S
     while True:
@@ -176,7 +176,7 @@ class TestScanLeakIntegration(unittest.TestCase):
         cls.ENABLE_WRITE = os.getenv("EPICS_WRITETEST", "0").strip() == "1"
 
         # Probe the IOC and read the current positions; moves in the run variant go there.
-        cls.POSITIONS: Dict[str, float] = {}
+        cls.POSITIONS: dict[str, float] = {}
         for name, pvname in (("energy", f"{PREFIX}:monoGetEnergy"), ("slit", f"{PREFIX}:slitwidth")):
             try:
                 pv = EpicsPV(pvname, connection_timeout=cls.CONN_TIMEOUT)

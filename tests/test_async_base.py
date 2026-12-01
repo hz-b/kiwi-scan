@@ -1,7 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Helmholtz-Zentrum Berlin fuer Materialien und Energie GmbH
 # SPDX-License-Identifier: MIT
 
-import sys
 import threading
 import unittest
 from concurrent.futures import Future
@@ -276,8 +275,7 @@ class TestAsyncScanPluginLifecycle(unittest.TestCase):
 
         future.cancel.assert_called_once_with()
         expected_kwargs = {"wait": False}
-        if sys.version_info >= (3, 9):
-            expected_kwargs["cancel_futures"] = True
+        expected_kwargs["cancel_futures"] = True
         executor.shutdown.assert_called_once_with(**expected_kwargs)
         self.assertTrue(plugin._closed)
 

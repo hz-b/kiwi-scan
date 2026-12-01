@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import logging
 import threading
-from typing import Any, Dict, Optional, Protocol
+from typing import Any, Optional, Protocol
 
 from kiwi_scan.actuator.single import PvEvent
 from kiwi_scan.datamodels import SubscriptionConfig
@@ -21,7 +21,7 @@ class _ScanEventContext(Protocol):
     """Narrow BaseScan runtime surface required by ``ScanEventHandler``."""
 
     busyflag: bool
-    actuators: Dict[str, Any]
+    actuators: dict[str, Any]
     sync_controller: Any
 
     _tick_cond: threading.Condition

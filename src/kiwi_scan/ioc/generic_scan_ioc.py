@@ -11,7 +11,8 @@ from __future__ import annotations
 import asyncio
 import logging
 import os
-from typing import Any, Callable, Dict, Optional, Sequence
+from collections.abc import Sequence
+from typing import Any, Callable, Optional
 
 from kiwi_scan.datamodels import ScanDimension
 
@@ -154,8 +155,8 @@ class GenericScanIOC:
         elif not hasattr(self, "_disp"):
             self._disp = _load_dispatcher()
 
-        self._pvs: Dict[str, Any] = {}
-        self._data_records: Dict[str, Any] = {}
+        self._pvs: dict[str, Any] = {}
+        self._data_records: dict[str, Any] = {}
         self._scan_task: Any = None
         self._publish_task: Any = None
         self._database_loaded = False
@@ -344,7 +345,7 @@ class GenericScanIOC:
         return self._mk_record("aIn", name, initial, **opts)
 
     def _float_out(self, name: str, initial: Any, **kwargs: Any) -> Any:
-        opts: Dict[str, Any] = {"PREC": 6}
+        opts: dict[str, Any] = {"PREC": 6}
         opts.update(kwargs)
         return self._mk_out_record("aOut", name, initial, **opts)
 

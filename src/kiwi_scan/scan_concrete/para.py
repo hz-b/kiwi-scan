@@ -13,7 +13,7 @@ from __future__ import annotations
 import logging
 import threading
 import time
-from typing import Any, Dict, Optional
+from typing import Any, Optional
 
 from kiwi_scan.actuator.single import PvEvent
 from kiwi_scan.datamodels import ScanConfig, SubscriptionConfig
@@ -72,7 +72,7 @@ class ParaScan(BaseScan):
         self.stats_collector = StatsCollector(self.cfg.subscriptions, role="stat")
         self.add_column_provider(self.stats_collector)
 
-        self._last_position_snapshot: Dict[str, Any] = {}
+        self._last_position_snapshot: dict[str, Any] = {}
 
     def _on_stat_event(self, ev: PvEvent, subscription: SubscriptionConfig) -> None:
         """Collect only inside a stationary window; preserve it until committed."""
@@ -102,9 +102,9 @@ class ParaScan(BaseScan):
 
     @staticmethod
     def _position_changed(
-        current: Dict[str, Any],
-        previous: Dict[str, Any],
-        tolerances: Dict[str, float],
+        current: dict[str, Any],
+        previous: dict[str, Any],
+        tolerances: dict[str, float],
     ) -> bool:
         if not previous:
             return True
@@ -123,18 +123,18 @@ class ParaScan(BaseScan):
                     return True
         return False
 
-    def _position_tolerances(self) -> Dict[str, float]:
+    def _position_tolerances(self) -> dict[str, float]:
         """Return a small per-axis tolerance used to suppress duplicate points."""
-        tolerances: Dict[str, float] = {}
+        tolerances: dict[str, float] = {}
         for dim in self.scan_dimensions:
             span = abs(float(dim.stop) - float(dim.start))
             # TODO: yaml interface, handle tiny fraction of range for now
             tolerances[dim.actuator] = max(span * 1e-9, 1e-12)
         return tolerances
 
-    def _read_position_snapshot(self) -> Dict[str, Any]:
+    def _read_position_snapshot(self) -> dict[str, Any]:
         """Read the current RBV for all configured scan actuators."""
-        snapshot: Dict[str, Any] = {}
+        snapshot: dict[str, Any] = {}
         for dim in self.scan_dimensions:
             actuator = self.actuators[dim.actuator]
             try:
@@ -145,7 +145,7 @@ class ParaScan(BaseScan):
             snapshot[dim.actuator] = value
         return snapshot
 
-    def _all_positions_in_range(self, snapshot: Dict[str, Any]) -> bool:
+    def _all_positions_in_range(self, snapshot: dict[str, Any]) -> bool:
         return all(
             self._dim_in_range(dim, snapshot.get(dim.actuator))
             for dim in self.scan_dimensions
@@ -174,8 +174,8 @@ class ParaScan(BaseScan):
 
     def _termination_detected(
         self,
-        snapshot: Dict[str, Any],
-        range_exits: Dict[str, RangeExitDetector],
+        snapshot: dict[str, Any],
+        range_exits: dict[str, RangeExitDetector],
     ) -> bool:
         """ Return True once an already-entered actuator range is left past its stop."""
         for dim in self.scan_dimensions:
@@ -218,8 +218,8 @@ class ParaScan(BaseScan):
 
     def _snapshot_is_acquirable(
         self,
-        snapshot: Dict[str, Any],
-        tolerances: Dict[str, float],
+        snapshot: dict[str, Any],
+        tolerances: dict[str, float],
     ) -> bool:
         """Return whether a ready snapshot represents a new external step."""
         if not self._all_actuators_ready():
@@ -299,7 +299,7 @@ class ParaScan(BaseScan):
     def _acquire_point(
         self,
         index: int,
-        snapshot: Dict[str, Any],
+        snapshot: dict[str, Any],
         monitor: Optional[BaseMonitor] = None,
     ) -> bool:
         """Integrate and save one stationary point; report an observed next move."""

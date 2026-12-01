@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import math
 import time
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Optional
 
 from kiwi_scan.actuator.single import AbstractActuator, PvEvent
 from kiwi_scan.epics_wrapper import (
@@ -29,7 +29,7 @@ class LoggingPlugin(ScanPlugin):
     def __init__(
         self,
         name: str,
-        parameters: Optional[Dict[str, Any]] = None,
+        parameters: Optional[dict[str, Any]] = None,
         scan: Optional[ScanPluginContext] = None,
     ):
         # ------------------  defaults --------------------
@@ -43,7 +43,7 @@ class LoggingPlugin(ScanPlugin):
         # ------------------    alarm   --------------------
         self.enable_alarm_trace = bool(p.get("enable_alarm_trace", True))
         # Build PVs from alarm_log list
-        self.monitored_pvs: Dict[str, EpicsPV] = {}
+        self.monitored_pvs: dict[str, EpicsPV] = {}
         for pvname in p.get("alarm_log", []):
             try:
                 self.monitored_pvs[pvname] = EpicsPV(pvname)
@@ -60,19 +60,19 @@ class LoggingPlugin(ScanPlugin):
             p.get("actuator_trace") or p.get("actuators")
         )
         self._actuator_pv_map = self._build_actuator_pv_map()
-        self._last_events: Dict[str, Dict[str, Any]] = {}
-        self._last_ready_state: Dict[str, Optional[bool]] = {
+        self._last_events: dict[str, dict[str, Any]] = {}
+        self._last_ready_state: dict[str, Optional[bool]] = {
             name: None for name in self.actuator_trace_names
         }
-        self._transition_counts: Dict[str, int] = {
+        self._transition_counts: dict[str, int] = {
             name: 0 for name in self.actuator_trace_names
         }
 
     # ------------------ alarm trace -----------------------
 
-    def _collect_alarm_trace(self, idx: int) -> List[Any]:
+    def _collect_alarm_trace(self, idx: int) -> list[Any]:
         worst_rank = -1
-        worst: Tuple[str, str, Any, Any] = ("NO_ALARM", "", None, None)
+        worst: tuple[str, str, Any, Any] = ("NO_ALARM", "", None, None)
 
         for name, pv in self.monitored_pvs.items():
             severity: Optional[int] = None
@@ -123,7 +123,7 @@ class LoggingPlugin(ScanPlugin):
 
     # ------------------ point timing ----------------------
 
-    def _collect_point_timing(self) -> List[Any]:
+    def _collect_point_timing(self) -> list[Any]:
         now = time.time()
         point_dt = None
         if self._last_point_time is not None:
@@ -134,7 +134,7 @@ class LoggingPlugin(ScanPlugin):
 
     # ------------------ actuator trace --------------------
 
-    def _resolve_actuator_trace_names(self, configured: Any) -> List[str]:
+    def _resolve_actuator_trace_names(self, configured: Any) -> list[str]:
         """Return actuator names for actuator trace columns."""
         try:
             actuators = self.scan.get_actuators() if self.scan is not None else {}
@@ -152,9 +152,9 @@ class LoggingPlugin(ScanPlugin):
         self.logger.info("Ignoring invalid actuator_trace parameter: %r", configured)
         return list(actuators.keys())
 
-    def _build_actuator_pv_map(self) -> Dict[str, Tuple[str, str]]:
+    def _build_actuator_pv_map(self) -> dict[str, tuple[str, str]]:
         """Map configured actuator PV names to (actuator_name, source)."""
-        result: Dict[str, Tuple[str, str]] = {}
+        result: dict[str, tuple[str, str]] = {}
         cfg = getattr(getattr(self.scan, "cfg", None), "actuators", {}) or {}
 
         for name in self.actuator_trace_names:
@@ -307,8 +307,8 @@ class LoggingPlugin(ScanPlugin):
             return None
         return f
 
-    def _collect_actuator_trace(self) -> List[Any]:
-        values: List[Any] = []
+    def _collect_actuator_trace(self) -> list[Any]:
+        values: list[Any] = []
 
         for name in self.actuator_trace_names:
             rbv = self._get_or_read_actuator_value(name, "rbv")
@@ -359,8 +359,8 @@ class LoggingPlugin(ScanPlugin):
 
     # ------------------ plugin hooks -------------------
 
-    def get_values(self, idx: int, pos: Dict[str, Any]) -> List[Any]:
-        values: List[Any] = []
+    def get_values(self, idx: int, pos: dict[str, Any]) -> list[Any]:
+        values: list[Any] = []
 
         if self.enable_alarm_trace:
             values += self._collect_alarm_trace(idx)
@@ -371,8 +371,8 @@ class LoggingPlugin(ScanPlugin):
 
         return values
 
-    def get_headers(self, timestamps: bool) -> List[str]:
-        hdrs: List[str] = []
+    def get_headers(self, timestamps: bool) -> list[str]:
+        hdrs: list[str] = []
 
         if self.enable_alarm_trace:
             hdrs += ["AlarmState", "AlarmPV", "AlarmSeverity", "AlarmStatus"]

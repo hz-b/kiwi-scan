@@ -10,8 +10,9 @@ from __future__ import annotations
 import logging
 import time
 from collections import defaultdict
+from collections.abc import Iterator
 from contextlib import contextmanager
-from typing import Callable, Dict, Iterator, List, Optional, Tuple
+from typing import Callable, Optional
 
 logger = logging.getLogger(__name__)
 
@@ -29,10 +30,10 @@ class PerformanceTracker:
         *,
         enabled: bool = False,
         metadata_queue_drop_count: Optional[Callable[[], int]] = None,
-        writer_metrics: Optional[Callable[[], Tuple[int, float]]] = None,
+        writer_metrics: Optional[Callable[[], tuple[int, float]]] = None,
     ) -> None:
         self.enabled = bool(enabled)
-        self.samples: Dict[str, List[float]] = defaultdict(list)
+        self.samples: dict[str, list[float]] = defaultdict(list)
         self._metadata_queue_drop_count = metadata_queue_drop_count
         self._writer_metrics = writer_metrics
 
@@ -74,7 +75,7 @@ class PerformanceTracker:
             self.record_sample(name, started_at, idx)
 
     @staticmethod
-    def _p95(values: List[float]) -> float:
+    def _p95(values: list[float]) -> float:
         if not values:
             return 0.0
         ordered = sorted(values)
@@ -93,7 +94,7 @@ class PerformanceTracker:
             )
             return 0
 
-    def _read_writer_metrics(self) -> Tuple[int, float]:
+    def _read_writer_metrics(self) -> tuple[int, float]:
         if self._writer_metrics is None:
             return 0, 0.0
         try:

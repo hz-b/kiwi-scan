@@ -6,12 +6,12 @@
 import argparse
 import sys
 from pathlib import Path
-from typing import List, Optional
+from typing import Optional
 
 from kiwi_scan.tools.config_template import default_scan_config_yaml
 
 
-def main(argv: Optional[List[str]] = None) -> int:
+def main(argv: Optional[list[str]] = None) -> int:
     parser = argparse.ArgumentParser(
         prog="scanconfig",
         description=(

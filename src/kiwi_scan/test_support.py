@@ -1,14 +1,14 @@
 from __future__ import annotations
 
 from types import ModuleType, SimpleNamespace
-from typing import Any, Callable, ClassVar, Dict, List, Optional, Union
+from typing import Any, Callable, ClassVar, Optional, Union
 
 
 class FakeRawPV:
     """Minimal raw-PV stub used behind fake EpicsPV-like wrappers."""
 
     def __init__(self) -> None:
-        self.removed: List[int] = []
+        self.removed: list[int] = []
         self.cleared = False
         self.disconnected = False
 
@@ -30,7 +30,7 @@ class FakePV:
       * TriggerManager: trigger PV
     """
 
-    instances: ClassVar[List[FakePV]] = []
+    instances: ClassVar[list[FakePV]] = []
     next_index: int = 1
     callback_mode: str = "list"  # "list" or "dict"
     track_instances: bool = False
@@ -59,21 +59,21 @@ class FakePV:
         self.severity = 0
         self.status = 0
         self._value = self.__class__.default_get_value
-        self.get_calls: List[Dict[str, Any]] = []
-        self.get_responses: List[Any] = []
-        self.put_calls: List[Any] = []
+        self.get_calls: list[dict[str, Any]] = []
+        self.get_responses: list[Any] = []
+        self.put_calls: list[Any] = []
         self.put_result = True
         self.put_exception: Optional[Exception] = None
         self.check_pv_calls = 0
         self.check_pv_exception: Optional[Exception] = None
-        self.wait_for_connection_calls: List[Optional[float]] = []
+        self.wait_for_connection_calls: list[Optional[float]] = []
         self.wait_for_connection_result = True
-        self.add_callback_kwargs: List[Dict[str, Any]] = []
+        self.add_callback_kwargs: list[dict[str, Any]] = []
         self.created_via_create_monitor = False
 
         self.callbacks: Union[
-            Dict[int, Callable[..., None]],
-            List[Callable[..., None]],
+            dict[int, Callable[..., None]],
+            list[Callable[..., None]],
         ]
         if self.__class__.callback_mode == "dict":
             self.callbacks = {}
@@ -180,7 +180,7 @@ def make_fake_epics_pv_class():
     """EpicsPV fake for SubscriptionManager tests."""
 
     class FakeEpicsPV(FakePV):
-        instances: ClassVar[List[FakePV]] = []
+        instances: ClassVar[list[FakePV]] = []
         track_instances = True
         callback_mode = "list"
         use_raw_pv = False
@@ -193,7 +193,7 @@ def make_fake_monitor_pv_class(*, start_index: int = 100):
     """Monitor-capable fake for actuator tests."""
 
     class FakeMonitorPV(FakePV):
-        instances: ClassVar[List[FakePV]] = []
+        instances: ClassVar[list[FakePV]] = []
         next_index = start_index
         track_instances = False
         callback_mode = "dict"
@@ -208,7 +208,7 @@ def make_fake_actuator_pv_class(*, start_index: int = 100):
     """Configurable PV fake for unit-testing EPICS actuator behavior."""
 
     class FakeActuatorPV(FakePV):
-        instances: ClassVar[List[FakePV]] = []
+        instances: ClassVar[list[FakePV]] = []
         next_index = start_index
         track_instances = True
         callback_mode = "dict"
@@ -228,7 +228,7 @@ def make_fake_trigger_pv_class():
     """Trigger fake that only records put() calls."""
 
     class FakeTriggerPV(FakePV):
-        instances: ClassVar[List[FakePV]] = []
+        instances: ClassVar[list[FakePV]] = []
         track_instances = False
         callback_mode = "list"
         use_raw_pv = False
@@ -247,7 +247,7 @@ def make_fake_metadata_pv_class():
             super().__init__(pvname, **kwargs)
             self.timestamp = 1000.0
 
-        def get_with_metadata(self, **kwargs: Any) -> Dict[str, Any]:
+        def get_with_metadata(self, **kwargs: Any) -> dict[str, Any]:
             return {
                 "pvname": self.pvname,
                 "value": self.get(**kwargs),
@@ -270,11 +270,11 @@ def make_fake_metadata_pv_class():
 
 class FakeMonitorProvider:
     def __init__(self) -> None:
-        self.callbacks_by_pv: Dict[
+        self.callbacks_by_pv: dict[
             str,
             Optional[Callable[..., None]],
         ] = {}
-        self.removed_pvs: List[str] = []
+        self.removed_pvs: list[str] = []
 
     def supports_monitors(self) -> bool:
         return True
@@ -284,7 +284,7 @@ class FakeMonitorProvider:
         pvname: str,
         user_callback: Optional[Callable[..., None]] = None,
         **kwargs: Any,
-    ) -> Dict[str, str]:
+    ) -> dict[str, str]:
         self.callbacks_by_pv[pvname] = user_callback
         return {"pvname": pvname}
 

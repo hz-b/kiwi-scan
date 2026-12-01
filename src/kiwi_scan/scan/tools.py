@@ -5,7 +5,7 @@ import logging
 import os
 from dataclasses import asdict
 from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import Any, Optional
 
 import yaml
 
@@ -70,7 +70,7 @@ def get_scan_config_dir():
     pkg_dir = Path(kiwi_scan.__file__).resolve().parent
     return str(pkg_dir.parent / ".." / "config" / "scan_config")
 
-def load_scan_config_from_file(config_dir, file_name, replacements) -> Dict[str,Any]:
+def load_scan_config_from_file(config_dir, file_name, replacements) -> dict[str,Any]:
         fn = os.path.join(config_dir, f"{file_name}")
         return yaml_loader(fn, replacements)
 

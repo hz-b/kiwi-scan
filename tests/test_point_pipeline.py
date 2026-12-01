@@ -6,7 +6,7 @@ from __future__ import annotations
 import tempfile
 import unittest
 from pathlib import Path
-from typing import Any, Dict, List, Tuple
+from typing import Any
 from unittest.mock import MagicMock, patch
 
 from kiwi_scan.scan._point_frame import _DetectorLayout
@@ -15,19 +15,19 @@ from kiwi_scan.scan.point_pipeline import PointPipeline
 
 class _ProviderState:
     def __init__(self, headers=None, values=None) -> None:
-        self.headers: List[str] = list(headers or [])
-        self.values: List[Any] = list(values or [])
+        self.headers: list[str] = list(headers or [])
+        self.values: list[Any] = list(values or [])
         self.reset_count = 0
 
-    def get_headers(self, _include_timestamps: bool) -> List[str]:
+    def get_headers(self, _include_timestamps: bool) -> list[str]:
         return list(self.headers)
 
-    def get_values(self) -> List[Any]:
+    def get_values(self) -> list[Any]:
         return list(self.values)
 
     def update_last_point(
         self,
-        last: Dict[str, Any],
+        last: dict[str, Any],
         _include_timestamps: bool,
     ) -> None:
         for header, value in zip(self.headers, self.values):
@@ -38,10 +38,10 @@ class _ProviderState:
 
 
 class _Plugin:
-    def __init__(self, headers: List[str]) -> None:
+    def __init__(self, headers: list[str]) -> None:
         self.headers = list(headers)
 
-    def get_headers(self, timestamps: bool) -> List[str]:
+    def get_headers(self, timestamps: bool) -> list[str]:
         if not timestamps:
             return [header for header in self.headers if not header.startswith("TS-")]
         return list(self.headers)
@@ -51,7 +51,7 @@ def _make_pipeline(
     *,
     include_timestamps: bool = True,
     timestamp_output_format: str = "iso8601",
-    detector_headers: Tuple[str, ...] = ("DET",),
+    detector_headers: tuple[str, ...] = ("DET",),
     plugins=None,
 ) -> PointPipeline:
     plugin_list = list(plugins or [])

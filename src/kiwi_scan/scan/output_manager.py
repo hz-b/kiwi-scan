@@ -10,9 +10,10 @@ import os
 import random
 import string
 import threading
+from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
 from datetime import datetime
-from typing import Callable, Iterable, Iterator, Optional
+from typing import Callable, Optional
 
 logger = logging.getLogger(__name__)
 

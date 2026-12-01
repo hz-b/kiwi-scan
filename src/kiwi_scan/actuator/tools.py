@@ -9,7 +9,8 @@ import logging
 import queue
 import threading
 import time
-from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple, Union
+from collections.abc import Mapping, Sequence
+from typing import Any, Callable, Optional, Union
 
 from kiwi_scan.actuator.factory import create_actuators
 from kiwi_scan.actuator.single import AbstractActuator, PvEvent
@@ -25,7 +26,7 @@ MonitorCompletionCheck = Callable[[], bool]
 def load_actuators(
     config_file: str,
     replacements: Optional[Mapping[str, str]] = None,
-) -> Dict[str, AbstractActuator]:
+) -> dict[str, AbstractActuator]:
     """Load actuator definitions from YAML and create actuator instances."""
     config = yaml_loader(config_file, dict(replacements or {}))
     return create_actuators(config.get("actuators") or {})
@@ -45,7 +46,7 @@ class _MonitorCounters:
         with self._lock:
             self._dropped += 1
 
-    def get(self) -> Tuple[int, int]:
+    def get(self) -> tuple[int, int]:
         with self._lock:
             return self._seen, self._dropped
 
@@ -157,7 +158,7 @@ def _make_monitor_callback(
 
 def _stop_monitors(
     provider: AbstractActuator,
-    monitor_handles: Sequence[Tuple[str, Any]],
+    monitor_handles: Sequence[tuple[str, Any]],
 ) -> None:
     for pvname, _handle in monitor_handles:
         try:
@@ -174,8 +175,8 @@ def _start_monitors(
     event_queue: queue.Queue,
     counters: _MonitorCounters,
     start_time: float,
-) -> List[Tuple[str, Any]]:
-    monitor_handles: List[Tuple[str, Any]] = []
+) -> list[tuple[str, Any]]:
+    monitor_handles: list[tuple[str, Any]] = []
     try:
         for monitor_id, raw_spec in enumerate(monitor_specs, start=1):
             monitor_spec = _as_monitor_spec(raw_spec)
@@ -213,7 +214,7 @@ def _monitor_completion_reached(
     completion_check: Optional[MonitorCompletionCheck],
     counters: _MonitorCounters,
 ) -> bool:
-    conditions: List[bool] = []
+    conditions: list[bool] = []
 
     if completion_check is not None:
         conditions.append(bool(completion_check()))
@@ -261,7 +262,7 @@ def run_monitors(
     out_path: Optional[str] = None,
     stop_event: Optional[threading.Event] = None,
     completion_check: Optional[MonitorCompletionCheck] = None,
-) -> Tuple[int, int]:
+) -> tuple[int, int]:
     """
     Run actuator monitor subscriptions until ``duration`` or ``count`` exit conditions. 
     ``completion_check`` lets define other conditions such as actuator motion. 
@@ -277,7 +278,7 @@ def run_monitors(
     event_queue: queue.Queue = queue.Queue(maxsize=10000)
     counters = _MonitorCounters()
     writer = _EventWriter(event_queue, out_path)
-    monitor_handles: List[Tuple[str, Any]] = []
+    monitor_handles: list[tuple[str, Any]] = []
     start_time = time.time()
 
     writer.start()

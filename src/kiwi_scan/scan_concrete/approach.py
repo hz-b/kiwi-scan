@@ -1,7 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Helmholtz-Zentrum Berlin für Materialien und Energie GmbH
 # SPDX-License-Identifier: MIT
 
-from typing import Dict, List
 
 from kiwi_scan.datamodels import ScanConfig
 from kiwi_scan.scan.common import BaseScan
@@ -34,7 +33,7 @@ class ApproachMove(BaseScan):
             raise ValueError("No scan_dimensions in config – nothing to do.")
 
         # build one positions array per actuator
-        self.positions: Dict[str, List[float]] = {}
+        self.positions: dict[str, list[float]] = {}
         for name in self.cfg.actuators:
             # find the matching ScanDimension
             dim = next((d for d in self.scan_dimensions if d.actuator == name), None)

@@ -5,9 +5,10 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from enum import IntEnum
-from typing import Any, Iterable, List, Optional
+from typing import Any, Optional
 
 
 class ScanIOCStatus(IntEnum):
@@ -143,7 +144,7 @@ def parse_data_pv_spec(spec: str) -> DataPVSpec:
     return DataPVSpec(local_name=local, key=key, value_type=value_type)
 
 
-def parse_data_pv_specs(specs: Optional[Iterable[str]]) -> List[DataPVSpec]:
+def parse_data_pv_specs(specs: Optional[Iterable[str]]) -> list[DataPVSpec]:
     """
     Parse an optional --data-pv args.
     """

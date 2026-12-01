@@ -5,9 +5,10 @@ from __future__ import annotations
 
 import logging
 import threading
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from types import MappingProxyType
-from typing import Any, Dict, FrozenSet, Iterable, List, Mapping, Optional, Tuple
+from typing import Any, Optional
 
 logger = logging.getLogger(__name__)
 
@@ -21,9 +22,9 @@ class _DetectorLayout:
     TODO: Add duplicate header check, also validate internal TS-names.
     """
 
-    headers: Tuple[str, ...]
-    timestamp_headers: Tuple[str, ...]
-    detector_headers: FrozenSet[str]
+    headers: tuple[str, ...]
+    timestamp_headers: tuple[str, ...]
+    detector_headers: frozenset[str]
 
     @classmethod
     def from_headers(cls, headers: Iterable[str]) -> _DetectorLayout:
@@ -45,10 +46,10 @@ class _PreparedPoint:
     TODO: nested dictionaries, lists and arrays remain shared, add ownership or make a copy, no need to modify this data afterward yet.
     """
 
-    row_values: Tuple[Any, ...]
+    row_values: tuple[Any, ...]
     completed_values: Mapping[str, Any]
     line_timestamp: Any
-    timestamp_indices: FrozenSet[int] = frozenset()
+    timestamp_indices: frozenset[int] = frozenset()
 
     @classmethod
     def from_values(
@@ -69,7 +70,7 @@ class _PreparedPoint:
     def from_owned_values(
         cls,
         row_values: Iterable[Any],
-        completed_values: Dict[str, Any],
+        completed_values: dict[str, Any],
         line_timestamp: Any,
         timestamp_indices: Iterable[int] = (),
     ) -> _PreparedPoint:
@@ -93,11 +94,11 @@ class _PointFrame:
     index: int
     position: Any
     include_timestamps: bool
-    current_values: Dict[str, Any]
-    output_values: List[Any] = field(default_factory=list)
-    completed_values: Dict[str, Any] = field(default_factory=dict)
-    raw_values: List[Any] = field(default_factory=list)
-    _timestamp_output_indices: List[int] = field(default_factory=list)
+    current_values: dict[str, Any]
+    output_values: list[Any] = field(default_factory=list)
+    completed_values: dict[str, Any] = field(default_factory=dict)
+    raw_values: list[Any] = field(default_factory=list)
+    _timestamp_output_indices: list[int] = field(default_factory=list)
     _value_count: int = 0
     _state: str = "open"
     _owner_thread_id: int = field(default_factory=threading.get_ident)
@@ -122,8 +123,8 @@ class _PointFrame:
 
     def append_values(
         self,
-        headers: List[str],
-        values: List[Any],
+        headers: list[str],
+        values: list[Any],
         *,
         output_timestamps: bool = True,
     ) -> None:
@@ -165,9 +166,9 @@ class _PointFrame:
 
     def _append_detector_values_with_timestamps(
         self,
-        headers: Tuple[str, ...],
-        timestamp_headers: Tuple[str, ...],
-        detector_values: List[Any],
+        headers: tuple[str, ...],
+        timestamp_headers: tuple[str, ...],
+        detector_values: list[Any],
     ) -> None:
         """Append aligned detector values when timestamp columns are enabled."""
         output_values = self.output_values
@@ -203,9 +204,9 @@ class _PointFrame:
 
     def _append_detector_values_without_timestamps(
         self,
-        headers: Tuple[str, ...],
-        timestamp_headers: Tuple[str, ...],
-        detector_values: List[Any],
+        headers: tuple[str, ...],
+        timestamp_headers: tuple[str, ...],
+        detector_values: list[Any],
     ) -> None:
         """ 
         Append aligned detector values when timestamp columns are disabled. 
@@ -239,7 +240,7 @@ class _PointFrame:
     def _append_detector_values_fast(
         self,
         layout: _DetectorLayout,
-        values: List[Any],
+        values: list[Any],
     ) -> None:
         """Single-pass detector append used by the production hot path."""
         detector_values = values or []
@@ -269,7 +270,7 @@ class _PointFrame:
     def append_detector_values(
         self,
         layout: _DetectorLayout,
-        values: List[Any],
+        values: list[Any],
     ) -> None:
         """Append detector values using the production fast path."""
         self._require_open()
@@ -278,7 +279,7 @@ class _PointFrame:
     def matches(
         self,
         position: Any,
-        values: List[Any],
+        values: list[Any],
         include_timestamps: bool,
     ) -> bool:
         """Return whether a legacy save call contains this frame's values."""
@@ -296,9 +297,9 @@ class _PointFrame:
 
     def build_output_row(
         self,
-        provider_values: List[Any],
+        provider_values: list[Any],
         line_timestamp: Any,
-    ) -> Tuple[Any, ...]:
+    ) -> tuple[Any, ...]:
         self._require_open()
         return (
             self.position,
@@ -307,7 +308,7 @@ class _PointFrame:
             *self.output_values,
         )
 
-    def build_timestamp_indices(self, provider_count: int) -> FrozenSet[int]:
+    def build_timestamp_indices(self, provider_count: int) -> frozenset[int]:
         """Return absolute row indices containing timestamps.
 
         The point timestamp follows Position plus provider columns. The other
@@ -321,7 +322,7 @@ class _PointFrame:
             + [output_offset + index for index in self._timestamp_output_indices]
         )
 
-    def current_snapshot(self) -> Dict[str, Any]:
+    def current_snapshot(self) -> dict[str, Any]:
         return dict(self.current_values)
 
     @property

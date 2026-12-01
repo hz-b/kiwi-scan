@@ -6,7 +6,7 @@ from __future__ import annotations
 import logging
 from abc import ABC, abstractmethod
 from pathlib import Path
-from typing import Callable, Dict, List
+from typing import Callable
 
 from .model import ExportBundle
 
@@ -24,7 +24,7 @@ class ExportWriter(ABC):
         """ Write data *bundle* to *output_file* and return the written path. """
 
 
-_WRITER_FACTORIES: Dict[str, Callable[..., ExportWriter]] = {}
+_WRITER_FACTORIES: dict[str, Callable[..., ExportWriter]] = {}
 
 
 def register_writer(name: str, factory: Callable[..., ExportWriter]) -> None:
@@ -38,7 +38,7 @@ def register_writer(name: str, factory: Callable[..., ExportWriter]) -> None:
     logger.debug("Registered export writer name=%s factory=%r", normalized, factory)
 
 
-def available_writers() -> List[str]:
+def available_writers() -> list[str]:
     """ Return registered writer names sorted alphabetically. """
     writers = sorted(_WRITER_FACTORIES.keys())
     logger.debug("Available export writers: %s", writers)

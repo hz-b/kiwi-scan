@@ -11,7 +11,7 @@ import signal
 import sys
 import threading
 from concurrent.futures import Future, ThreadPoolExecutor
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from typing import Any, Callable, Optional
 
 from kiwi_scan.actuator.single import AbstractActuator
 from kiwi_scan.actuator.tools import load_actuators, run_monitors
@@ -34,7 +34,7 @@ logging.basicConfig(
     format="%(asctime)s - %(filename)s - %(levelname)s - %(message)s"
 )
 
-def _parse_name_value(spec: str) -> Tuple[str, float]:
+def _parse_name_value(spec: str) -> tuple[str, float]:
     # NAME=VAL
     if "=" not in spec:
         raise ValueError(f"Expected NAME=VALUE, got {spec!r}")
@@ -50,7 +50,7 @@ def _parse_name_value(spec: str) -> Tuple[str, float]:
     except ValueError as exc:
         raise ValueError(f"Expected numeric value in {spec!r}") from exc
 
-def _parse_name_value_any(spec: str) -> Tuple[str, Any]:
+def _parse_name_value_any(spec: str) -> tuple[str, Any]:
     """ Parse NAME=VALUE where VALUE is a number or a JSON list. """
     if "=" not in spec:
         raise ValueError(f"Expected NAME=VALUE, got {spec!r}")
@@ -83,7 +83,7 @@ def _parse_name_value_any(spec: str) -> Tuple[str, Any]:
 
 # ----------------------------- config + actuators -----------------------------
 
-def _resolve_config_input(args, config_dir: str) -> Tuple[str, Dict[str, str]]:
+def _resolve_config_input(args, config_dir: str) -> tuple[str, dict[str, str]]:
     """Return the selected YAML path and merged CLI/environment replacements."""
     replacements = parse_replacements(args.replace or [])
     replacements.update(get_env_replacements("KIWI_SCAN"))
@@ -97,7 +97,7 @@ def _resolve_config_input(args, config_dir: str) -> Tuple[str, Dict[str, str]]:
 def _validate_cli_specs(
     parser: argparse.ArgumentParser,
     args: argparse.Namespace,
-    actuators: Dict[str, AbstractActuator],
+    actuators: dict[str, AbstractActuator],
 ) -> None:
     """Validate repeatable CLI specs before starting monitors or motion."""
     def _check_known(option: str, name: str) -> None:
@@ -144,7 +144,7 @@ def _validate_cli_specs(
 
 # ----------- immediate synchonous non blocking actions ---------------
 
-def _run_actions(args, actuators: Dict[str, AbstractActuator]) -> None:
+def _run_actions(args, actuators: dict[str, AbstractActuator]) -> None:
     """
     Execute immediate actuator actions (non-threaded):
       - --stop
@@ -256,7 +256,7 @@ def main() -> None:
         print(f"Done. events_seen={seen} dropped={dropped}")
 
 
-def _close_actuators(actuators: Dict[str, AbstractActuator]) -> bool:
+def _close_actuators(actuators: dict[str, AbstractActuator]) -> bool:
     """Release all owned instances, retaining any earlier execution error."""
     closed = True
     for actuator in {id(act): act for act in actuators.values()}.values():
@@ -271,8 +271,8 @@ def _close_actuators(actuators: Dict[str, AbstractActuator]) -> bool:
 def _run_loaded_actuators(
     parser: argparse.ArgumentParser,
     args: argparse.Namespace,
-    actuators: Dict[str, AbstractActuator],
-) -> Optional[Tuple[int, int]]:
+    actuators: dict[str, AbstractActuator],
+) -> Optional[tuple[int, int]]:
     _validate_cli_specs(parser, args, actuators)
     have_actions = bool(args.move or args.rel_move or args.jog or args.stop or args.set_velocity)
     if args.monitor and not have_actions and not (args.monitor_duration or args.monitor_count or args.keep_alive):
@@ -282,7 +282,7 @@ def _run_loaded_actuators(
         )
 
     stop_all = threading.Event()
-    futures: List[Future] = []
+    futures: list[Future] = []
     sigint_count = 0
     stopped = False
 
@@ -348,11 +348,11 @@ def _motion_commands(args, actuators):
 
 def _run_motion_commands(
     args: argparse.Namespace,
-    actuators: Dict[str, AbstractActuator],
+    actuators: dict[str, AbstractActuator],
     stop_all: threading.Event,
-    futures: List[Future],
+    futures: list[Future],
     shutdown: Callable[[], None],
-) -> Tuple[int, int]:
+) -> tuple[int, int]:
     per_act_lock = {name: threading.Lock() for name in actuators}
 
     def _with_lock(name, command, value):

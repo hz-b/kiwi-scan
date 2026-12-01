@@ -8,7 +8,7 @@ import time
 from collections.abc import Sequence
 from datetime import datetime, timezone
 from queue import Empty, Full, Queue
-from typing import Any, Dict, List, Optional
+from typing import Any, Optional
 
 import numpy as np
 
@@ -27,18 +27,18 @@ class MetadataCAMonitor:
 
     def __init__(
         self,
-        pvs: List[str],
-        constants: Dict[str, Any],
+        pvs: list[str],
+        constants: dict[str, Any],
         outfile: str,
         queue_maxsize: int = 10000,
     ) -> None:
         self._pvspecs = pvs or []
         self._constants = dict(constants or {})
         self._outfile = outfile
-        self._q: Queue[Dict[str, Any]] = Queue(maxsize=queue_maxsize)
+        self._q: Queue[dict[str, Any]] = Queue(maxsize=queue_maxsize)
         self._stop = threading.Event()
         self._writer_thread: Optional[threading.Thread] = None
-        self._pvobjs: List[PV] = []
+        self._pvobjs: list[PV] = []
         self._drop_lock = threading.Lock()
         self._dropped_events = 0
         self._accepting = False
@@ -351,7 +351,7 @@ class MetadataCAMonitor:
                 exc_info=(type(exc), exc, exc.__traceback__),
             )
 
-    def _write_event(self, f, ev: Dict[str, Any]) -> None:
+    def _write_event(self, f, ev: dict[str, Any]) -> None:
         try:
             row = [
                 self._ts_to_iso(ev.get("recv_ts")),

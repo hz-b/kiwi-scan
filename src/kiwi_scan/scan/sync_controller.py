@@ -1,7 +1,7 @@
 import logging
 import threading
 import time
-from typing import Callable, Dict, List, Optional, Tuple
+from typing import Callable, Optional
 
 from kiwi_scan.datamodels import SubscriptionConfig
 
@@ -98,7 +98,7 @@ class SyncController:
 
     def __init__(
         self,
-        subscriptions: Optional[List[SubscriptionConfig]] = None,
+        subscriptions: Optional[list[SubscriptionConfig]] = None,
         *,
         timer_period: Optional[float] = None,
         clock: Callable[[], float] = time.monotonic,
@@ -111,11 +111,11 @@ class SyncController:
             sub for sub in (subscriptions or [])
             if getattr(sub, "role", None) == "sync"
         ]
-        self._event_sources: Dict[str, EventSyncSource] = {
+        self._event_sources: dict[str, EventSyncSource] = {
             sub.name: EventSyncSource(sub.name, getattr(sub, "timeout", None))
             for sub in sync_subs
         }
-        self._required_names: Tuple[str, ...] = tuple(self._event_sources)
+        self._required_names: tuple[str, ...] = tuple(self._event_sources)
         self._timer = (
             AbsoluteTimerSource(timer_period)
             if timer_period is not None
@@ -129,7 +129,7 @@ class SyncController:
         )
 
     @property
-    def required_names(self) -> Tuple[str, ...]:
+    def required_names(self) -> tuple[str, ...]:
         return self._required_names
 
     def is_enabled(self) -> bool:

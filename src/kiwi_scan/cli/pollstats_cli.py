@@ -10,7 +10,7 @@ import shutil
 import sys
 import time
 from datetime import datetime, timezone
-from typing import List, Optional
+from typing import Optional
 
 from kiwi_scan.actuator.single import PvEvent
 from kiwi_scan.datamodels import ScanConfig, SubscriptionConfig
@@ -43,7 +43,7 @@ def _load_config(args: argparse.Namespace) -> ScanConfig:
 def _subscriptions_for_role(
     config: ScanConfig,
     role: str,
-) -> List[SubscriptionConfig]:
+) -> list[SubscriptionConfig]:
     return [
         sub
         for sub in (getattr(config, "subscriptions", None) or [])
@@ -90,7 +90,7 @@ def _print_row_multiline(headers, values, *, has_timestamp=True):
 
     sys.stdout.flush()
 
-def main(argv: Optional[List[str]] = None) -> int:
+def main(argv: Optional[list[str]] = None) -> int:
     parser = argparse.ArgumentParser(
         prog="pollstats_cli",
         description=(

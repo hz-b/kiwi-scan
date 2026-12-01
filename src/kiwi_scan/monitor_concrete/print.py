@@ -4,7 +4,8 @@
 from __future__ import annotations
 
 import logging
-from typing import Any, Dict, Iterable, List, Optional
+from collections.abc import Iterable
+from typing import Any, Optional
 
 from kiwi_scan.monitor.base import BaseMonitor
 from kiwi_scan.monitor.row_format import MonitorRowFormatter, MonitorValueFormatter
@@ -26,7 +27,7 @@ class PrintMonitor(BaseMonitor):
     DEFAULT_FORMAT = MonitorRowFormatter.DEFAULT_FORMAT
     DEFAULT_FLOAT_FORMAT = MonitorValueFormatter.DEFAULT_FLOAT_FORMAT
 
-    def __init__(self, parameters: Optional[Dict[str, Any]] = None):
+    def __init__(self, parameters: Optional[dict[str, Any]] = None):
         self.parameters = parameters or {}
         self.logger = logging.getLogger(f"{__name__}.{self.__class__.__name__}")
 
@@ -34,8 +35,8 @@ class PrintMonitor(BaseMonitor):
         self._print_enabled = bool(print_cfg.pop("enabled", True))
         self._formatter_parameters = dict(print_cfg)
         self._formatter = MonitorRowFormatter(self._formatter_parameters, logger=self.logger)
-        self.signal_names: List[str] = []
-        self.headers: List[str] = []
+        self.signal_names: list[str] = []
+        self.headers: list[str] = []
 
         self.logger.info(
             "Initialized PrintMonitor enabled=%s format=%s include_timestamps=%s include_header=%s float_format=%s",
@@ -47,7 +48,7 @@ class PrintMonitor(BaseMonitor):
         )
 
     @staticmethod
-    def _print_config(parameters: Dict[str, Any]) -> Dict[str, Any]:
+    def _print_config(parameters: dict[str, Any]) -> dict[str, Any]:
         """Return the nested monitor.print configuration block."""
         raw = parameters.get("print", {})
         if raw is False:
@@ -76,7 +77,7 @@ class PrintMonitor(BaseMonitor):
         if self._print_enabled:
             self._formatter.start(self.headers)
 
-    def update(self, vals: List[Any]) -> None:
+    def update(self, vals: list[Any]) -> None:
         self.logger.debug( "PrintMonitor update received %d values for %d signals", len(vals), len(self.signal_names))
         if not self._print_enabled:
             return

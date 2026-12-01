@@ -6,14 +6,14 @@ import os
 import time
 import weakref
 from abc import ABC, abstractmethod
-from typing import Any, Dict, List, Optional
+from typing import Any, Optional
 
 from kiwi_scan.actuator.single import PvEvent
 from kiwi_scan.data.loader import get_kiwi_data_dir_from_environ
 from kiwi_scan.plugin.context import ScanPluginContext
 
 
-def wrap_values(values: List[Any]) -> List[Dict[str, Any]]:
+def wrap_values(values: list[Any]) -> list[dict[str, Any]]:
     """
     Normalize plugin output values into the EPICS PV data structure expected by the scan writer.
 
@@ -39,7 +39,7 @@ def wrap_values(values: List[Any]) -> List[Dict[str, Any]]:
 class ScanPlugin(ABC):
     def __init__(self, 
                  name: str,
-                 parameters: Optional[Dict[str, Any]] = None,
+                 parameters: Optional[dict[str, Any]] = None,
                  scan: Optional[ScanPluginContext] = None):
 
         self.name = name
@@ -85,7 +85,7 @@ class ScanPlugin(ABC):
 
         self.logger.debug("Logging initialized at level %s to %s", level, filepath)
     
-    def expand_headers(self, hdrs: List[str], timestamps: bool = False) -> List[str]:
+    def expand_headers(self, hdrs: list[str], timestamps: bool = False) -> list[str]:
         """
         Produce scan-file column headers.
         This should return the headers in the exact order they will appear in the output row.
@@ -101,23 +101,23 @@ class ScanPlugin(ABC):
     def on_start(self) -> None:
         pass
 
-    def pre_move(self, idx: int, pos: Dict[str, Any]) -> None:
+    def pre_move(self, idx: int, pos: dict[str, Any]) -> None:
         pass
 
-    def post_move(self, idx: int, pos: Dict[str, Any]) -> None:
+    def post_move(self, idx: int, pos: dict[str, Any]) -> None:
         pass
 
     @abstractmethod
-    def get_headers(self, timestamps: bool) -> List[str]:
+    def get_headers(self, timestamps: bool) -> list[str]:
         """
         Subclasses must return a list of column header strings.
         """
     
     @abstractmethod
-    def get_values(self, idx: int, pos: Any) -> List[Any]:
+    def get_values(self, idx: int, pos: Any) -> list[Any]:
         """Return additional data at each scan point. Data must match header."""
     
-    def on_scan_point(self, idx: int, pos: Dict[str, Any]) -> List[Dict[str, Any]]:
+    def on_scan_point(self, idx: int, pos: dict[str, Any]) -> list[dict[str, Any]]:
         """
         Return column headers wrapped as [{'value': header}, ...].
         Subclasses must implement get_header_names().

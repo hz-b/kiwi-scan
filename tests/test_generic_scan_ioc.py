@@ -8,7 +8,7 @@ import math
 import os
 import sys
 import unittest
-from typing import Any, Dict, List, Optional
+from typing import Any, Optional
 from unittest.mock import patch
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
@@ -36,7 +36,7 @@ class FakeScan:
         self.closed = False
         self.data_writing_enabled = bool(data_writing_enabled)
         self.output_file = "/tmp/fake_scan.txt"
-        self.values: Dict[str, Any] = {
+        self.values: dict[str, Any] = {
             "Position": self.position,
             "DET:I0": 42.0,
             "StatusText": "ok",
@@ -80,7 +80,7 @@ class FakeRecord:
         self.value = initial_value
         self.on_update = on_update
         self.kwargs = kwargs
-        self.set_values: List[Any] = []
+        self.set_values: list[Any] = []
 
     def get(self) -> Any:
         return self.value
@@ -92,8 +92,8 @@ class FakeRecord:
 
 class FakeBuilder:
     def __init__(self):
-        self.prefixes: List[str] = []
-        self.records: Dict[str, FakeRecord] = {}
+        self.prefixes: list[str] = []
+        self.records: dict[str, FakeRecord] = {}
 
     def PushPrefix(self, prefix: str) -> None:
         self.prefixes.append(prefix)
@@ -200,9 +200,9 @@ class TestScanIOCController(unittest.TestCase):
 
     def make_controller(
         self,
-        created: Optional[List[Any]] = None,
+        created: Optional[list[Any]] = None,
         base_config: Optional[ScanConfig] = None,
-        configs: Optional[Dict[str, ScanConfig]] = None,
+        configs: Optional[dict[str, ScanConfig]] = None,
     ):
         base_config = base_config or self.make_base_config()
         configs = dict(configs or {"unit": base_config})
@@ -281,7 +281,7 @@ class TestScanIOCController(unittest.TestCase):
             controller.set_scan_type("linear")
 
     def test_set_scan_type_is_used_for_the_next_scan(self):
-        created: List[Any] = []
+        created: list[Any] = []
         controller = self.make_controller(created=created)
 
         with patch(
@@ -295,7 +295,7 @@ class TestScanIOCController(unittest.TestCase):
         self.assertEqual(created[0][0], "cm")
 
     def test_start_deep_copies_base_config_and_execute_clears_scan(self):
-        created: List[Any] = []
+        created: list[Any] = []
         base = self.make_base_config()
         controller = self.make_controller(created=created, base_config=base)
         dim = ScanDimension("motor", 5.0, 7.0, 3, 0.5)
@@ -320,7 +320,7 @@ class TestScanIOCController(unittest.TestCase):
         self.assertEqual(controller.message, "idle")
 
     def test_failed_execute_closes_scan(self):
-        created: List[Any] = []
+        created: list[Any] = []
         controller = self.make_controller(created=created)
         scan = controller.start([ScanDimension("motor", 0.0, 1.0, 2, 0.0)])
         scan.execute = lambda: (_ for _ in ()).throw(RuntimeError("scan failed"))
@@ -359,7 +359,7 @@ class TestScanIOCController(unittest.TestCase):
         self.assertEqual(controller.message, "stop requested")
 
     def test_data_writing_default_and_runtime_forwarding(self):
-        created: List[Any] = []
+        created: list[Any] = []
         controller = self.make_controller(created=created)
         controller.set_data_writing_enabled(False)
         self.assertFalse(controller.get_data_writing_enabled())
@@ -388,7 +388,7 @@ class DummyController:
         self.config_name = "unit"
         self.scan_type = "linear"
         self._dimension_defaults = ("motor", 1.0, 2.0, 5, 0.25)
-        self.started_dims: List[ScanDimension] = []
+        self.started_dims: list[ScanDimension] = []
         self.stopped = False
         self.values = {"DET:I0": 123.4, "StatusText": "good", "Flag": 1}
 

@@ -3,11 +3,10 @@
 
 from __future__ import annotations
 
-import sys
 import threading
 import time
 from concurrent.futures import Future, ThreadPoolExecutor
-from typing import Any, Dict, List, Optional
+from typing import Any, Optional
 
 from kiwi_scan.plugin.base import ScanPlugin
 from kiwi_scan.plugin.context import ScanPluginContext
@@ -27,7 +26,7 @@ class AsyncScanPlugin(ScanPlugin):
     def __init__(
         self,
         name: str,
-        parameters: Optional[Dict[str, Any]] = None,
+        parameters: Optional[dict[str, Any]] = None,
         scan: Optional[ScanPluginContext] = None,
     ):
         super().__init__(name=name, parameters=parameters, scan=scan)
@@ -42,7 +41,7 @@ class AsyncScanPlugin(ScanPlugin):
         )
         self._lock = threading.RLock()  # plugin must be reentrant 
         self._async_job: Optional[Future] = None    # asynchronous task
-        self._latest_async_result_values: List[Any] = list(self.get_async_default_values())
+        self._latest_async_result_values: list[Any] = list(self.get_async_default_values())
         self._latest_async_result_timestamp: Optional[float] = None
         self._latest_async_error: Optional[str] = None
         self._submitted_jobs = 0
@@ -106,11 +105,11 @@ class AsyncScanPlugin(ScanPlugin):
             self._submitted_jobs += 1
             self.logger.debug("Async plugin %s: background job #%d [idx=%s]", self.name, self._submitted_jobs, idx)
 
-    def get_sync_values(self, idx: int, pos: Any) -> List[Any]:
+    def get_sync_values(self, idx: int, pos: Any) -> list[Any]:
         """ Synchronous values for the current scan point. """
         return []
 
-    def get_async_default_values(self) -> List[Any]:
+    def get_async_default_values(self) -> list[Any]:
         """
         Return default async values used before the first result is ready.
         These values are also used after a failed async job. The length must get_headers().
@@ -127,7 +126,7 @@ class AsyncScanPlugin(ScanPlugin):
             "position": pos,
         }
 
-    def process_data_snapshot(self, data_snapshot: Any) -> List[Any]:
+    def process_data_snapshot(self, data_snapshot: Any) -> list[Any]:
         """ 
         -------------------------------------------------------------------------------
         Parallel thread: Process one data snapshot in the background worker.
@@ -136,7 +135,7 @@ class AsyncScanPlugin(ScanPlugin):
         """
         return []
 
-    def get_values(self, idx: int, pos: Any) -> List[Any]:
+    def get_values(self, idx: int, pos: Any) -> list[Any]:
         """
         -------------------------------------------------------------------------------
         Return sync values plus the latest completed async result values.
@@ -153,7 +152,7 @@ class AsyncScanPlugin(ScanPlugin):
 
         return list(sync_values) + async_values
 
-    def get_async_status(self) -> Dict[str, Any]:
+    def get_async_status(self) -> dict[str, Any]:
         """ Debug/status information. """
         with self._lock:
             running = self._async_job is not None and not self._async_job.done()
@@ -186,10 +185,7 @@ class AsyncScanPlugin(ScanPlugin):
             self._dropped_snapshots,
         )
         # make lint happy
-        if sys.version_info >= (3, 9):
-            shutdown_kwargs = {"wait": False, "cancel_futures": True}
-        else:
-            shutdown_kwargs = {"wait": False}
+        shutdown_kwargs = {"wait": False, "cancel_futures": True}
         self._async_executor.shutdown(**shutdown_kwargs)
 
     def on_end(self) -> None:

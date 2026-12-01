@@ -1,7 +1,7 @@
 import os
 import time
 import unittest
-from typing import Any, Dict, List
+from typing import Any
 
 import yaml
 
@@ -41,7 +41,7 @@ subscriptions:
 """
 
 
-def _parse_config_pvs() -> Dict[str, Any]:
+def _parse_config_pvs() -> dict[str, Any]:
     cfg = yaml.safe_load(MONO_YAML)
     actuators = cfg.get("actuators", {}) or {}
     dets = cfg.get("detector_pvs", []) or []
@@ -65,7 +65,7 @@ def _parse_config_pvs() -> Dict[str, Any]:
                 read_pvs.append(block[k])
 
     # Remove doubles
-    def dedup(xs: List[str]) -> List[str]:
+    def dedup(xs: list[str]) -> list[str]:
         seen = set()
         out = []
         for x in xs:
@@ -159,7 +159,7 @@ class TestEpicsPVIntegration(unittest.TestCase):
         name = self.READ_PVS[0]
         pv = EpicsPV(name, timeout=self.TIMEOUT, connection_timeout=self.CONN_TIMEOUT, auto_monitor=True)
 
-        calls: List[Dict[str, Any]] = []
+        calls: list[dict[str, Any]] = []
 
         def cb(**kw):
             calls.append(kw)

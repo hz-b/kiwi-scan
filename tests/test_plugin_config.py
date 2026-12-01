@@ -1,4 +1,4 @@
-from typing import Any, Dict
+from typing import Any
 
 import pytest
 
@@ -14,7 +14,7 @@ def _scan_config(plugin_configs: Any) -> ScanConfig:
 
 
 def test_scan_config_parses_plugins_to_typed_objects_and_preserves_custom_parameters() -> None:
-    custom_parameters: Dict[str, Any] = {
+    custom_parameters: dict[str, Any] = {
         "sample_time": 0.01,
         "axis": {
             "type": "epics",
@@ -61,7 +61,7 @@ def test_create_plugin_consumes_typed_plugin_config() -> None:
     try:
         @register_plugin("typed-demo")
         class DemoPlugin:
-            def __init__(self, name: str, parameters: Dict[str, Any], scan: Any = None):
+            def __init__(self, name: str, parameters: dict[str, Any], scan: Any = None):
                 self.name = name
                 self.parameters = parameters
                 self.scan = scan

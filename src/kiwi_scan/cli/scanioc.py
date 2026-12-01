@@ -6,7 +6,8 @@ from __future__ import annotations
 import argparse
 import logging
 import os
-from typing import Any, List, Optional, Sequence
+from collections.abc import Sequence
+from typing import Any, Optional
 
 import kiwi_scan
 from kiwi_scan.ioc.controller import default_config_dir
@@ -19,7 +20,7 @@ from kiwi_scan.yaml_loader import get_env_replacements, parse_replacements
 logger = logging.getLogger(__name__)
 
 
-def _safe_config_names(config_dir: Optional[str]) -> List[str]:
+def _safe_config_names(config_dir: Optional[str]) -> list[str]:
     if not config_dir:
         return []
     try:

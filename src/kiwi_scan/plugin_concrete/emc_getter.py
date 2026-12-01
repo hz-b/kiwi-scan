@@ -8,13 +8,13 @@ import math
 import socket
 from collections.abc import Callable
 from time import monotonic, time
-from typing import Any, Dict, Final, Optional
+from typing import Any, Final, Optional
 
 from kiwi_scan.plugin.async_base import AsyncScanPlugin
 from kiwi_scan.plugin.context import ScanPluginContext
 from kiwi_scan.plugin.registry import register_plugin
 
-_REPLY_TERMINATORS: Final[Dict[str, Optional[bytes]]] = {
+_REPLY_TERMINATORS: Final[dict[str, Optional[bytes]]] = {
     "none": None,
     "lf": b"\n",
     "crlf": b"\r\n",
@@ -157,7 +157,7 @@ class EmcGetterPlugin(AsyncScanPlugin):
     def __init__(
         self,
         name: str,
-        parameters: Optional[Dict[str, Any]] = None,
+        parameters: Optional[dict[str, Any]] = None,
         scan: Optional[ScanPluginContext] = None,
     ) -> None:
         params = dict(parameters or {})

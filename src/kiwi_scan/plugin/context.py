@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-from typing import Any, Dict, Protocol, runtime_checkable
+from typing import Any, Protocol, runtime_checkable
 
 from kiwi_scan.actuator.single import AbstractActuator
 from kiwi_scan.datamodels import ScanConfig
@@ -33,7 +33,7 @@ class ScanPluginContext(Protocol):
         """Return a value from the last completed scan point."""
         ...
 
-    def get_current_row_cache(self) -> Dict[str, Any]:
+    def get_current_row_cache(self) -> dict[str, Any]:
         """Return a defensive copy of the current in-progress scan row."""
         ...
 
@@ -45,7 +45,7 @@ class ScanPluginContext(Protocol):
         """Return one configured actuator by name."""
         ...
 
-    def get_actuators(self) -> Dict[str, AbstractActuator]:
+    def get_actuators(self) -> dict[str, AbstractActuator]:
         """Return the configured actuator mapping."""
         ...
 

@@ -18,7 +18,8 @@ import logging
 import math
 import threading
 from abc import ABC, abstractmethod
-from typing import Any, Callable, List, Optional, Protocol, Sequence, Tuple
+from collections.abc import Sequence
+from typing import Any, Callable, Optional, Protocol
 
 from kiwi_scan.epics_wrapper import EpicsPV
 
@@ -104,7 +105,7 @@ class DetectorReadStrategy(ABC):
         """Prepare acquisition resources."""
 
     @abstractmethod
-    def read(self) -> List[Any]:
+    def read(self) -> list[Any]:
         """Return one ordered reading per configured detector."""
 
     @abstractmethod
@@ -151,8 +152,8 @@ class DirectDetectorReadStrategy(DetectorReadStrategy):
             len(self._detector_pvs), self._use_monitor, self._read_timeout,
         )
 
-    def read(self) -> List[Any]:
-        readings: List[Any] = []
+    def read(self) -> list[Any]:
+        readings: list[Any] = []
         for pv in self._detector_pvs:
             try:
                 reading = pv.get_with_metadata(
@@ -187,15 +188,15 @@ class MonitorSnapshotDetectorReadStrategy(DetectorReadStrategy):
         self._use_monitor = use_monitor
         self._lock = threading.RLock()
         self._lifecycle_lock = threading.RLock()
-        self._latest: List[Any] = [None] * len(self._detector_pvs)
-        self._callback_handles: List[Tuple[DetectorPV, int]] = []
+        self._latest: list[Any] = [None] * len(self._detector_pvs)
+        self._callback_handles: list[tuple[DetectorPV, int]] = []
         self._started = False
         self._generation = 0
         self._active_generation: Optional[int] = None
 
     def _warn_connection_status(self, phase: str) -> None:
         """Check connections outside acquisition and aggregate failures."""
-        failures: List[str] = []
+        failures: list[str] = []
         for pv in self._detector_pvs:
             try:
                 pv.check_pv()
@@ -273,7 +274,7 @@ class MonitorSnapshotDetectorReadStrategy(DetectorReadStrategy):
                 logger.warning("detector_pvs_monitor=false is ignored for snapshot detector reader strategy")
             self._warn_connection_status("after reader startup") # only outside of HOT PATH
 
-    def read(self) -> List[Any]:
+    def read(self) -> list[Any]:
         with self._lock:
             if not self._started:
                 raise RuntimeError("Detector snapshot strategy is not started")
@@ -296,7 +297,7 @@ class MonitorSnapshotDetectorReadStrategy(DetectorReadStrategy):
                 callback_handles = list(self._callback_handles)
                 self._callback_handles = []
 
-            failed_handles: List[Tuple[DetectorPV, int]] = []
+            failed_handles: list[tuple[DetectorPV, int]] = []
             first_error: Optional[Exception] = None
             for pv, callback_id in callback_handles:
                 try:
@@ -332,7 +333,7 @@ class DetectorReader:
     def start(self) -> None:
         self._strategy.start()
 
-    def read(self) -> List[Any]:
+    def read(self) -> list[Any]:
         return self._strategy.read()
 
     def stop(self) -> None:

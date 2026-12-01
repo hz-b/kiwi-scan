@@ -7,7 +7,7 @@ import matplotlib
 
 matplotlib.use('TkAgg')  # Must come BEFORE importing pyplot, temporary workaround TODO: should not be hard coded here
 from pathlib import Path
-from typing import List, Optional, Union, cast
+from typing import Optional, Union, cast
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -47,7 +47,7 @@ class Plotter:
         title_fontsize: int = 12,
         label_fontsize: int = 10,
     ):
-        self.plots: List[PlotData] = []
+        self.plots: list[PlotData] = []
         self.title = title
         self.xlabel = xlabel
         self.ylabel = ylabel
@@ -60,9 +60,9 @@ class Plotter:
     def add_dataframe_columns_as_plotdata(
         self,
         df: pd.DataFrame,
-        y_columns: List[str],
+        y_columns: list[str],
         position_column: str,
-        labels: Optional[List[str]] = None
+        labels: Optional[list[str]] = None
     ):
         if df is None or position_column not in df.columns:
             logger.error("Invalid DataFrame or position column provided.")
@@ -131,7 +131,7 @@ class Plotter:
         x_label: Optional[str] = None,
         float_fmt: str = "%.10g",
         basename: str = "series"
-    ) -> List[Path]:
+    ) -> list[Path]:
         """
         Export each series to its own file, safe when X differ.
         File names: <basename>_<i>_<label>.txt
@@ -245,7 +245,7 @@ class Plotter:
 
 def plot_scan_data(
     data: pd.DataFrame,
-    y_columns: List[str],
+    y_columns: list[str],
     position_column: str,
     data_file: str,
     export_path: Optional[Union[str, Path]] = None

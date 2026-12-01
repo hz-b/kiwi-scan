@@ -7,17 +7,13 @@ import logging
 import math
 import re
 import threading
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from typing import (
     Any,
     Callable,
     ClassVar,
-    Dict,
-    Iterable,
-    List,
     Optional,
-    Sequence,
-    Tuple,
 )
 
 from kiwi_scan.actuator.single import PvEvent
@@ -40,7 +36,7 @@ class StatsSnapshot:
     maximum: float = 0.0
     nsamples: int = 0
 
-    def values(self) -> List[Any]:
+    def values(self) -> list[Any]:
         return [self.mean, self.std, self.minimum, self.maximum, self.nsamples]
 
 
@@ -121,7 +117,7 @@ class StatsCollector:
         Output fields.  The supported field names are ``mean``, ``std``,
         ``min``, ``max``, and ``nsamples``.
     """
-    DEFAULT_FIELDS: ClassVar[Tuple[str, ...]] = (
+    DEFAULT_FIELDS: ClassVar[tuple[str, ...]] = (
         "mean",
         "std",
         "min",
@@ -129,7 +125,7 @@ class StatsCollector:
         "nsamples",
     )
 
-    FIELD_SUFFIXES: ClassVar[Dict[str, str]] = {
+    FIELD_SUFFIXES: ClassVar[dict[str, str]] = {
         "mean": "Mean",
         "std": "Std",
         "min": "Min",
@@ -147,19 +143,19 @@ class StatsCollector:
     ) -> None:
         self.role = role
         self._lock = threading.RLock()
-        self._fields: Tuple[str, ...] = self._validate_fields(fields or self.DEFAULT_FIELDS)
+        self._fields: tuple[str, ...] = self._validate_fields(fields or self.DEFAULT_FIELDS)
         self._prefix_fn = prefix_fn
 
         all_subscriptions = list(subscriptions or [])
-        self._subscriptions: List[SubscriptionConfig] = [
+        self._subscriptions: list[SubscriptionConfig] = [
             sub for sub in all_subscriptions
             if getattr(sub, "role", None) == self.role
         ]
         self._actuator_counts = self._count_actuators(self._subscriptions)
 
-        self._prefix_by_subscription_name: Dict[str, str] = {}
-        self._state_by_prefix: Dict[str, _RunningStatsWindow] = {}
-        self._ordered_prefixes: List[str] = []
+        self._prefix_by_subscription_name: dict[str, str] = {}
+        self._state_by_prefix: dict[str, _RunningStatsWindow] = {}
+        self._ordered_prefixes: list[str] = []
         logger.info("Initializing StatsCollector role=%r fields=%s subscriptions=%d",
             self.role, self._fields, len(all_subscriptions))
 
@@ -188,7 +184,7 @@ class StatsCollector:
             logger.debug("StatsCollector role=%r ready with prefixes=%s",
                 self.role, self._ordered_prefixes)
     @staticmethod
-    def _validate_fields(fields: Iterable[str]) -> Tuple[str, ...]:
+    def _validate_fields(fields: Iterable[str]) -> tuple[str, ...]:
         result = tuple(str(field).lower() for field in fields)
         unknown = [field for field in result if field not in StatsCollector.FIELD_SUFFIXES]
         if unknown:
@@ -200,8 +196,8 @@ class StatsCollector:
         return result
 
     @staticmethod
-    def _count_actuators(subscriptions: Iterable[SubscriptionConfig]) -> Dict[str, int]:
-        counts: Dict[str, int] = {}
+    def _count_actuators(subscriptions: Iterable[SubscriptionConfig]) -> dict[str, int]:
+        counts: dict[str, int] = {}
         for sub in subscriptions:
             actuator = getattr(sub, "actuator", None)
             if actuator:
@@ -311,19 +307,19 @@ class StatsCollector:
         logger.debug("Ignoring stats event from unregistered subscription %r", subscription.name)
         return None
 
-    def get_headers(self, include_timestamps: bool = False) -> List[str]:
+    def get_headers(self, include_timestamps: bool = False) -> list[str]:
         del include_timestamps  # stats columns do not add per-value timestamps
         with self._lock:
-            headers: List[str] = []
+            headers: list[str] = []
             for prefix in self._ordered_prefixes:
                 for field in self._fields:
                     headers.append(prefix + self.FIELD_SUFFIXES[field])
             logger.debug("StatsCollector headers: %s", headers)
             return headers
 
-    def get_values(self) -> List[Any]:
+    def get_values(self) -> list[Any]:
         with self._lock:
-            values: List[Any] = []
+            values: list[Any] = []
             for prefix in self._ordered_prefixes:
                 snapshot = self._state_by_prefix[prefix].snapshot()
                 values.extend(self._select_snapshot_values(snapshot))
@@ -332,7 +328,7 @@ class StatsCollector:
 
     def update_last_point(
         self,
-        last_point: Dict[str, Any],
+        last_point: dict[str, Any],
         include_timestamps: bool = False,
     ) -> None:
         del include_timestamps
@@ -345,7 +341,7 @@ class StatsCollector:
             last_point[header] = value
         logger.debug("StatsCollector updated last-point cache keys: %s", headers)
 
-    def snapshot_by_prefix(self) -> Dict[str, StatsSnapshot]:
+    def snapshot_by_prefix(self) -> dict[str, StatsSnapshot]:
         """Return a structured snapshot, useful for tests and diagnostics."""
         with self._lock:
             snapshots = {
@@ -355,7 +351,7 @@ class StatsCollector:
             logger.debug("StatsCollector snapshot_by_prefix: %s", snapshots)
             return snapshots
 
-    def _select_snapshot_values(self, snapshot: StatsSnapshot) -> List[Any]:
+    def _select_snapshot_values(self, snapshot: StatsSnapshot) -> list[Any]:
         mapping = {
             "mean": snapshot.mean,
             "std": snapshot.std,

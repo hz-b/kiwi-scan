@@ -5,17 +5,17 @@
 import logging
 import os
 import re
-from typing import Any, Dict, List, Optional
+from typing import Any, Optional
 
 import yaml
 
 logger = logging.getLogger(__name__)
 _token_re = re.compile(r'\$\{([^}]+)\}')
 
-def _expand_tokens(raw: str, repl: Dict[str, str]) -> str:
+def _expand_tokens(raw: str, repl: dict[str, str]) -> str:
     return _token_re.sub(lambda m: repl.get(m.group(1), m.group(0)), raw)
 
-def yaml_loader(path: str, replacements: Optional[Dict[str, str]] = None) -> Dict[str,Any]:
+def yaml_loader(path: str, replacements: Optional[dict[str, str]] = None) -> dict[str,Any]:
     if not os.path.isfile(path):
         raise FileNotFoundError(path)
     with open(path) as f:
@@ -31,8 +31,8 @@ def yaml_loader(path: str, replacements: Optional[Dict[str, str]] = None) -> Dic
         raise ValueError(f"Invalid YAML in {path}: {exc}") from exc
 
 def parse_replacements(
-    replacements_list: List[str], *, strict: bool = False
-) -> Dict[str, str]:
+    replacements_list: list[str], *, strict: bool = False
+) -> dict[str, str]:
     """
     Parse the replacement list provided as a command line argument.
     Args:

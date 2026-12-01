@@ -9,11 +9,12 @@ import logging
 import os
 import socket
 import tarfile
+from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import asdict, dataclass, is_dataclass
 from datetime import datetime, timezone
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
-from typing import Any, Dict, Iterable, Iterator, List, Optional, Sequence, Tuple
+from typing import Any, Optional
 
 import yaml
 
@@ -90,7 +91,7 @@ class ManifestWriter:
         return str(path.resolve(strict=False))
 
     @classmethod
-    def _create_manifest_header(cls) -> Dict[str, Any]:
+    def _create_manifest_header(cls) -> dict[str, Any]:
         """
         Create the initial manifest header structure.
         Returns:
@@ -164,7 +165,7 @@ class ManifestWriter:
         filename: Optional[str] = None,
         directory: Optional[str] = None,
         prefix: str = "manifest",
-        metadata: Optional[Dict[str, Any]] = None,
+        metadata: Optional[dict[str, Any]] = None,
     ) -> str:
         """
         Create/select a new active manifest file. Timestamped manifest filename or filename.
@@ -306,7 +307,7 @@ class ManifestWriter:
         self.logger.debug("Appended entry: %s", scan_id)
         return scan_id
 
-    def _append_entry(self, entry: Dict[str, Any]) -> None:
+    def _append_entry(self, entry: dict[str, Any]) -> None:
         """
         Read, append and rewriting the manifest. YAML structure layout:
 
@@ -351,7 +352,7 @@ class ManifestScanRef:
     data_file: Optional[Path]
     metadata_file: Optional[Path]
     scan_type: Optional[str]
-    raw: Dict[str, Any]
+    raw: dict[str, Any]
 
 
 @dataclass(frozen=True)
@@ -363,14 +364,14 @@ class ManifestDeletePlan:
     destructive archive-and-delete step.
     """
 
-    manifest_files: List[Path]
-    files_to_archive: List[Path]
-    missing_files: List[Path]
-    skipped_files: List[Path]
+    manifest_files: list[Path]
+    files_to_archive: list[Path]
+    missing_files: list[Path]
+    skipped_files: list[Path]
     bundle_file: Path
 
     @property
-    def files_to_delete(self) -> List[Path]:
+    def files_to_delete(self) -> list[Path]:
         """Existing regular files that should be removed after archiving."""
         return list(self.files_to_archive)
 
@@ -380,11 +381,11 @@ class ManifestDeleteResult:
     """Result of an archive-and-delete operation."""
 
     bundle_file: Path
-    archived_files: List[Path]
-    deleted_files: List[Path]
-    missing_files: List[Path]
-    skipped_files: List[Path]
-    failed_files: List[Path]
+    archived_files: list[Path]
+    deleted_files: list[Path]
+    missing_files: list[Path]
+    skipped_files: list[Path]
+    failed_files: list[Path]
     dry_run: bool = False
 
 
@@ -398,12 +399,12 @@ class ManifestArchiveDeleter:
         cls,
         bundle: Path,
         files_to_archive: Iterable[Path],
-    ) -> Tuple[List[Path], List[Path]]:
+    ) -> tuple[list[Path], list[Path]]:
         """
         Create and verify a recovery bundle for the requested files.
         """
-        archived_files: List[Path] = []
-        failed_files: List[Path] = []
+        archived_files: list[Path] = []
+        failed_files: list[Path] = []
 
         cls.logger.info("Creating delete bundle: %s", bundle)
         try:
@@ -451,10 +452,10 @@ class ManifestArchiveDeleter:
     def _delete_archived_files(
         cls,
         archived_files: Iterable[Path],
-    ) -> Tuple[List[Path], List[Path]]:
+    ) -> tuple[list[Path], list[Path]]:
         """Delete files that were successfully stored in the recovery bundle."""
-        deleted_files: List[Path] = []
-        failed_files: List[Path] = []
+        deleted_files: list[Path] = []
+        failed_files: list[Path] = []
 
         for path in archived_files:
             try:
@@ -569,7 +570,7 @@ class ManifestResolver:
         self.logger.debug(f"Ignoring active manifest fallback because it does not exist: {path}")
         return None
 
-    def list_manifests(self) -> List[Path]:
+    def list_manifests(self) -> list[Path]:
         """ Return manifest yaml files newest-first by manifest created_at. """
         paths = set()
         if self.data_dir is not None:
@@ -604,7 +605,7 @@ class ManifestResolver:
     def resolve_manifests(
         self,
         manifest_files: Optional[Iterable[str | Path]] = None,
-    ) -> List[Path]:
+    ) -> list[Path]:
         """
         Return manifest files or discover manifests via the resolver.
         Files are expanded and validated.
@@ -646,14 +647,14 @@ class ManifestResolver:
         self.logger.debug(f"Selected manifest index {index}: {selected}")
         return selected
 
-    def list_scan_refs(self, manifest_file: str) -> List[ManifestScanRef]:
+    def list_scan_refs(self, manifest_file: str) -> list[ManifestScanRef]:
         path = Path(manifest_file).expanduser()
         data = self.load_manifest(path)
         scans = data.get("scans") or []
         if not isinstance(scans, list):
             raise TypeError(f"Manifest {path} has invalid 'scans' section; expected a list")
 
-        refs: List[ManifestScanRef] = []
+        refs: list[ManifestScanRef] = []
         for entry in scans:
             if not isinstance(entry, dict):
                 continue
@@ -691,7 +692,7 @@ class ManifestResolver:
         include_meta: bool = False,
         include_manifest: bool = False,
         missing: bool = False,
-    ) -> List[Path]:
+    ) -> list[Path]:
         """Return files referenced by one manifest as absolute paths.
 
         By default only existing scan data files are returned. Metadata sidecars
@@ -700,7 +701,7 @@ class ManifestResolver:
         """
         manifest_path = Path(manifest_file).expanduser()
         refs = self.list_scan_refs(str(manifest_path))
-        result: List[Path] = []
+        result: list[Path] = []
         seen = set()
 
         def add(path: Optional[Path]) -> None:
@@ -761,7 +762,7 @@ class ManifestResolver:
 
         self.logger.debug("Completed manifest file iteration with %d unique file(s)", len(seen))
 
-    def _resolve_delete_manifests( self, manifest_files: Optional[Iterable[str | Path]]) -> List[Path]:
+    def _resolve_delete_manifests( self, manifest_files: Optional[Iterable[str | Path]]) -> list[Path]:
         """ Resolve and validate manifests selected for archive/delete. """
         if manifest_files is None:
             selected_manifests = self.list_manifests()
@@ -776,7 +777,7 @@ class ManifestResolver:
             )
             raise FileNotFoundError(f"No manifest files selected from {location}")
 
-        manifest_paths: List[Path] = []
+        manifest_paths: list[Path] = []
         for manifest in selected_manifests:
             full = manifest.expanduser().resolve(strict=False)
             if not full.is_file():
@@ -791,12 +792,12 @@ class ManifestResolver:
         *,
         include_meta: bool,
         include_manifest: bool,
-    ) -> Tuple[List[Path], List[Path], List[Path]]:
+    ) -> tuple[list[Path], list[Path], list[Path]]:
         """ Classify referenced paths for a planned archive/delete operation. """
         seen = set()
-        files_to_archive: List[Path] = []
-        missing_files: List[Path] = []
-        skipped_files: List[Path] = []
+        files_to_archive: list[Path] = []
+        missing_files: list[Path] = []
+        skipped_files: list[Path] = []
 
         def add_candidate(path: Optional[Path]) -> None:
             if path is None:
@@ -912,7 +913,7 @@ class ManifestResolver:
         return selected
 
     @staticmethod
-    def load_manifest(path: Path) -> Dict[str, Any]:
+    def load_manifest(path: Path) -> dict[str, Any]:
         path = Path(path).expanduser()
         if not path.is_file():
             raise FileNotFoundError(f"Manifest file not found: {path}")
