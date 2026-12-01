@@ -511,6 +511,9 @@ class PointPipeline:
     def freeze_point_frame(self, frame: _PointFrame) -> _PreparedPoint:
         """Publish, seal, and freeze one fully assembled raw-timestamp point."""
         line_timestamp = time.time()
+        # TODO: Store the provider snapshot from begin_point_frame() on the frame
+        # and reuse it for the file row and completed cache. A live statistic
+        # can otherwise change after a plugin used it to calculate this point.
         provider_values = self.get_data_column_values()
         row_values = frame.build_output_row(provider_values, line_timestamp)
         timestamp_indices = frame.build_timestamp_indices(len(provider_values))

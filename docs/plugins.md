@@ -324,6 +324,11 @@ plugin_configs:
 Reads from getter commands using the EMC protocol.
 See the [EMC getter plugin description](emc_getter.md) for configuration and a YAML example.
 
+### `calc_columns`
+
+Adds numeric columns to each scan point using current-row values and earlier
+calculated results. See the [calculated columns guide](calc_columns.md) for
+the YAML example and guidance on when to use an IOC `calc` record.
 
 ## Async plugins
 

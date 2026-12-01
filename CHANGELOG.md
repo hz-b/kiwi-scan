@@ -6,6 +6,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added
+
+- Added the built-in [`calc_columns` plugin](docs/calc_columns.md) for numeric expressions over scan-row aliases and earlier calculated columns, including point-to-point differences and rates.
 
 ## [0.6.3] - 2026-11-25
 

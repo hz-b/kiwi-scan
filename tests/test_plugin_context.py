@@ -20,6 +20,7 @@ from kiwi_scan.datamodels import PluginConfig
 from kiwi_scan.plugin.base import ScanPlugin
 from kiwi_scan.plugin.context import ScanPluginContext
 from kiwi_scan.plugin.registry import create_plugin
+from kiwi_scan.plugin_concrete.calc_columns import CalcColumnsPlugin
 from kiwi_scan.plugin_concrete.emc_getter import EmcGetterPlugin
 from kiwi_scan.plugin_concrete.jog_pid import JogPIDPlugin
 from kiwi_scan.plugin_concrete.logging import LoggingPlugin
@@ -83,7 +84,7 @@ class TestScanPluginContext(unittest.TestCase):
         self.assertEqual(plugin.scan.get_actuators(), scan.get_actuators())
 
     def test_scan_plugin_constructor_is_typed_against_context(self) -> None:
-        for plugin in (ScanPlugin, LoggingPlugin, JogPIDPlugin, EmcGetterPlugin):
+        for plugin in (ScanPlugin, CalcColumnsPlugin, LoggingPlugin, JogPIDPlugin, EmcGetterPlugin):
             with self.subTest(plugin=plugin.__name__):
                 hints = get_type_hints(plugin.__init__)
                 self.assertEqual(hints["scan"], Optional[ScanPluginContext])
