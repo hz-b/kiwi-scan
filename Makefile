@@ -48,6 +48,7 @@ clean: ## Remove local virtualenv, caches, tags, and egg-info
 	@rm -rf .venv
 	@rm -rf dist
 	@rm -f tags cscope.files cscope.out
+	@rm -rf review-out
 	@find src -maxdepth 1 -type d -name "*.egg-info" -exec rm -rf {} +
 	@find . -type d -name "__pycache__" -exec rm -r {} +
 
