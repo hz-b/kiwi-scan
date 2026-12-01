@@ -1,6 +1,6 @@
 [build-system]
 requires = [
-  "setuptools>=61",
+  "setuptools>=77",
   "wheel",
   "setuptools_scm[toml]>=7"
 ]
@@ -11,8 +11,8 @@ name = "kiwi-scan"
 dynamic = ["version"]
 description = "A modular scanning framework with YAML-configured actuators, monitors, triggers, plugins, and scan strategies."
 readme = "README.md"
-requires-python = ">=3.8"
-# license = { text = "MIT" } # TODO: license-files = ["LICENSE"] for setuptools>=77 (Python >= 3.9)
+requires-python = ">=3.9"
+license-files = ["LICENSE"]
 authors = [
   { name = "Helmholtz-Zentrum Berlin" }
 ]
@@ -30,16 +30,15 @@ keywords = [
 classifiers = [
   "Development Status :: 3 - Alpha",
   "Intended Audience :: Science/Research",
-  "License :: OSI Approved :: MIT License",
   "Operating System :: OS Independent",
   "Programming Language :: Python :: 3",
   "Programming Language :: Python :: 3 :: Only",
-  "Programming Language :: Python :: 3.8",
   "Programming Language :: Python :: 3.9",
   "Programming Language :: Python :: 3.10",
   "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
   "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
   "Topic :: Scientific/Engineering",
   "Topic :: Scientific/Engineering :: Physics",
   "Topic :: Scientific/Engineering :: Information Analysis",
@@ -89,10 +88,10 @@ testpaths = ["tests"]
 
 
 [tool.ruff]
-target-version = "py38" # moves to python 3.9 by v0.7.0 
+target-version = "py39" # moves to python 3.9 by v0.7.0 
 # line-length = 105          # default is 88;
 
-## Pre commit formatting by v0.7.0
+## TODO: Pre commit formatting by v0.7.0
 #[tool.ruff.format]
 #quote-style = "single"     # or "double" (default)
 #indent-style = "space"     # or "tab"
@@ -105,11 +104,7 @@ target-version = "py38" # moves to python 3.9 by v0.7.0
 # force-single-line = true   # one import per line
 # known-first-party = ["kiwi-scan"]
 
-[tool.ruff.lint]
-# TODO: check for python 3.9
-ignore = [
-    "FA100",  # Do not require future annotations for typing simplification
-]
+#[tool.ruff.lint]
 
 [tool.ruff.lint.pyupgrade]
 keep-runtime-typing = true
@@ -147,7 +142,7 @@ enable = [
 [tool.pyright]
 include = ["src/kiwi_scan", "examples"]
 extraPaths = ["src"]
-pythonVersion = "3.8"
+pythonVersion = "3.9"
 pythonPlatform = "Linux"
 typeCheckingMode = "basic"
 
