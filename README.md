@@ -33,6 +33,24 @@ Results are written to timestamped text files. Optional metadata sidecars can re
 
 ## Installation
 
+### Command-line tools with pipx
+
+Use `pipx` to install all kiwi-scan commands in your isolated user environment.
+
+```
+pipx install git+https://github.com/hz-b/kiwi-scan
+# pipx ensurepath
+```
+or from PyPI
+```bash
+pipx install kiwi-scan
+scan_runner --help
+```
+
+If you need `scanioc` or `kiwi-pva-server`, use `pipx install "kiwi-scan[ioc]"` instead.
+
+### Installation with pip
+
 Install the latest released version from PyPI:
 
 ```bash
