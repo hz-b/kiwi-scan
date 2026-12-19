@@ -5,11 +5,31 @@ _scan_runner_completion() {
     prev="${COMP_WORDS[COMP_CWORD-1]}"
 
     # Top-level options
-    opts="-h --help --scan_type --config --config-file --dim --replace --log-level --new-manifest"
+    opts="-h --help --scan_type --dim --replace --log-level --new-manifest"
 
     # Fixed-value lists
     local scan_types="linear approach monocm cm poll para"
     local configs="monoidcan dcmpiezo monocm mono monoid idpresetmode"
+
+    # Restrict suggestions to combinations accepted by scan_runner.
+    local source="" loader="" loaders="yaml jinja2" i
+    for ((i=1; i<COMP_CWORD; i++)); do
+        case "${COMP_WORDS[i]}" in
+            --config|--config=*) source=preset ;;
+            --config-file|--config-file=*) source=file ;;
+            --config-loader=*) loader="${COMP_WORDS[i]#*=}" ;;
+            --config-loader)
+                loader="${COMP_WORDS[i+1]}"
+                [[ "$loader" == "=" ]] && loader="${COMP_WORDS[i+2]}"
+                ;;
+        esac
+    done
+    [[ "$source" == preset ]] && loaders="yaml"
+    if [[ -z "$source" ]]; then
+        [[ "$loader" != jinja2 ]] && opts+=" --config"
+        opts+=" --config-file"
+    fi
+    [[ -z "$loader" ]] && opts+=" --config-loader"
 
     case "$prev" in
         --scan_type)
@@ -18,6 +38,10 @@ _scan_runner_completion() {
             ;;
         --config)
             COMPREPLY=( $(compgen -W "$configs" -- "$cur") )
+            return 0
+            ;;
+        --config-loader)
+            COMPREPLY=( $(compgen -W "$loaders" -- "$cur") )
             return 0
             ;;
         --config-file)
@@ -79,21 +103,6 @@ _scan_runner_completion() {
             fi
             ;;
     esac
-
-    # Optional nicety: don't suggest --config if --config-file already used (and vice versa)
-    local seen_config=0 seen_config_file=0
-    for w in "${COMP_WORDS[@]}"; do
-        [[ "$w" == "--config" ]] && seen_config=1
-        [[ "$w" == "--config-file" ]] && seen_config_file=1
-    done
-    if (( seen_config )); then
-        opts="${opts/ --config / }"
-        opts="${opts/ --config/}"
-    fi
-    if (( seen_config_file )); then
-        opts="${opts/ --config-file / }"
-        opts="${opts/ --config-file/}"
-    fi
 
     # Fallback to top-level options
     COMPREPLY=( $(compgen -W "$opts" -- "$cur") )

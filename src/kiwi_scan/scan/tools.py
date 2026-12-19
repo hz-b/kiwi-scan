@@ -4,16 +4,19 @@
 import logging
 import os
 from dataclasses import asdict
-from pathlib import Path
 from typing import Any, Optional
 
 import yaml
 
-import kiwi_scan
+from kiwi_scan import yaml_loader as config_files
 from kiwi_scan.datamodels import ScanConfig
 from kiwi_scan.scan.common import BaseScan
 from kiwi_scan.scan.registry import SCAN_REGISTRY, load_all_scan_types
 from kiwi_scan.yaml_loader import yaml_loader
+
+# Retain the original import paths for callers of the scan helpers.
+get_kiwi_config_dir_from_environ = config_files.get_kiwi_config_dir_from_environ
+get_scan_config_dir = config_files.get_scan_config_dir
 
 logger = logging.getLogger(__name__)
 
@@ -45,30 +48,6 @@ def set_valid_logging_level(level):
         logger.info(f"Logging level set to {logging.getLevelName(scaled_level)}")
     else:
         logger.error(f"Invalid logging level ({level})!")
-
-def get_kiwi_config_dir_from_environ():
-    """
-    Returns the absolute path from KIWI_SCAN_CONFIG_DIR if defined and is a valid directory,
-    otherwise returns None.
-    """
-    dir_path = os.environ.get("KIWI_SCAN_CONFIG_DIR")
-    if dir_path and os.path.isdir(dir_path):
-        return os.path.abspath(dir_path)
-    return None
-
-def get_scan_config_dir():
-    """
-    Returns the absolute path to the 'scan_config' directory.
-    If KIWI_SCAN_CONFIG_DIR is defined (and valid), returns its 'scan_config' subdirectory;
-    otherwise returns the original default path.
-    """
-    kiwi_scan_config_dir = get_kiwi_config_dir_from_environ()
-    if kiwi_scan_config_dir is not None:
-        # If the environment variable is set, override the default
-        return os.path.normpath(kiwi_scan_config_dir)
-    # fallback
-    pkg_dir = Path(kiwi_scan.__file__).resolve().parent
-    return str(pkg_dir.parent / ".." / "config" / "scan_config")
 
 def load_scan_config_from_file(config_dir, file_name, replacements) -> dict[str,Any]:
         fn = os.path.join(config_dir, f"{file_name}")
@@ -113,7 +92,8 @@ def create_scan_with_config(
     Scan factory
     TODO: Propagate the initialization errors
     """
-    logger.debug("Updated ScanConfig: %s", yaml.safe_dump(asdict(config), sort_keys=False))
+    if logger.isEnabledFor(logging.DEBUG):
+        logger.debug("Updated ScanConfig: %s", yaml.safe_dump(asdict(config), sort_keys=False))
 
     load_all_scan_types()
 

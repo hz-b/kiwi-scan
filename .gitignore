@@ -30,6 +30,7 @@ MANIFEST
 *.manifest
 *.spec
 *.patch
+*.rej
 
 # Installer logs
 pip-log.txt

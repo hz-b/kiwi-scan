@@ -6,6 +6,71 @@ YAML is used to configure actuators, detector PVs, monitors, triggers, subscript
 
 A scan still needs at least one `scan_dimensions` entry when a scan object is created.
 
+## Jinja2 templates
+
+Jinja2 lets you reuse one scan file with different settings. Plain YAML is the
+default. Use `--config-loader jinja2` only with templates you trust.
+
+Run this [simulated scan](../examples/scan_config/sim.yaml.j2) from the repository
+root. It needs no IOC and writes no scan file.
+
+```bash
+scan_runner --config-file examples/scan_config/sim.yaml.j2 \
+  --config-loader jinja2 --replace IOC=TEST \
+  --dim actuator=x,start=0,stop=1,steps=2
+```
+
+The template uses `{% include "templates/metadata.j2" %}` to read
+[these settings](../examples/scan_config/templates/metadata.j2).
+
+```jinja2
+metadata_constants:
+  instrument: {{ IOC | tojson }}
+  readback: "${IOC}:RBV"
+```
+
+With `--replace IOC=TEST`, Jinja2 sets `instrument` to `"TEST"`.
+Then kiwi-scan replaces `${IOC}` once, giving `readback` the value `"TEST:RBV"`.
+
+### Passing values
+
+`--replace KEY=VALUE` passes text. A matching `KIWI_SCAN_REPLACE_KEY`
+environment variable takes priority.
+
+With `--replace VALUE=1.25`, `text` stores a string (`"1.25"`).
+`number` uses `float` to store a number (`1.25`).
+
+```jinja2
+metadata_constants:
+  text: {{ VALUE | tojson }}
+  number: {{ VALUE | float | tojson }}
+```
+
+- **Numbers.** `{{ 0.000001 | tojson }}` keeps the value numeric. Check your input because `float` and `int` turn invalid text like `abc` into zero. `int` turns `"3.9"` into `3`.
+- **On/off settings.** With `--replace WRITE=false`, use `data_writing_enabled: {{ WRITE }}` without quotes. The text `"false"` can turn writing on.
+- **Optional values.** Use `{{ LABEL | default("test") }}` for a fallback or `{% if LABEL is defined %}` to check first. A loop like `{% for key, value in PARAMETERS | items %}` skips missing `PARAMETERS`.
+
+Use `tojson` without extra quotes for lists, dictionaries or text with quotes.
+If `DESCRIPTION` is `Motor ${NAME}`, kiwi-scan inserts `NAME` after
+`{{ DESCRIPTION | tojson }}` has already added quotes. A name like
+`The "main" motor` can break the YAML. Build the full text first to keep the quotes safe.
+
+### Including files
+
+kiwi-scan looks beside the main scan file first, then in the shared directory
+(`KIWI_SCAN_CONFIG_DIR`). Use relative paths without `..`.
+
+- Try two files in order with `{% include ["local.j2", "default.j2"] %}`.
+- If the **file** might be missing, use `{% include [MOTOR_CONFIG, "default.j2"] %}`. You must still set `MOTOR_CONFIG`.
+- If the **variable** might be missing, use `{% include MOTOR_CONFIG | default("default.j2") %}`.
+
+### Troubleshooting
+
+Missing required files or variables, duplicate keys and invalid YAML stop loading.
+Check the filename and line number in the error. YAML line numbers refer to the
+text after all replacements.
+ 
+
 ## Config data classes
 
 - **ScanConfig** — Top-level scan configuration.

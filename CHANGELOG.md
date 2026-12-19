@@ -6,7 +6,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added
+
+- Added `--config-loader jinja2` and `jinja2_yaml_loader()` for trusted templates. Plain YAML remains the default.
+
+### Changed
+
+- `scan_runner` logs the configuration loader at INFO and resolved replacements at DEBUG.
+
 ### Fixed
+
+- `scan_runner` checks actuator names before activating a new manifest.
 
 - `manifestfiles --delete` is now safe to interrupt with Ctrl+C: it verifies the backup before deleting anything and reports which files are already gone.
 

@@ -38,10 +38,17 @@ Building scan configurations in Python:
 Loading scan configurations from YAML:
 
 - `kiwi_scan.yaml_loader.yaml_loader`
+- `kiwi_scan.yaml_loader.jinja2_yaml_loader(path, replacements=None, *, config_dir=None)`
 - `kiwi_scan.yaml_loader.parse_replacements`
 - `kiwi_scan.yaml_loader.get_env_replacements`
 - `kiwi_scan.yaml_loader.list_required_replacements`
 - `kiwi_scan.yaml_loader.get_replacements_help_and_required`
+
+The [Jinja2 loader](yaml.md#jinja2-templates) looks beside the main template first.
+For shared includes, `config_dir` takes precedence over `KIWI_SCAN_CONFIG_DIR`.
+An invalid directory raises `TemplateConfigError` when shared lookup is needed.
+An undefined include filename, exhaustion of all include alternatives and non-finite numbers passed to `tojson` also raise
+`TemplateConfigError` (a subclass of `ValueError`).
 
 ### 3. Runtime scan API
 

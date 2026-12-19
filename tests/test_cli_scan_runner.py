@@ -110,6 +110,7 @@ class TestScanRunner(unittest.TestCase):
         )
 
     def test_multiple_dimensions_and_selected_scan_type_are_forwarded(self):
+        self.config.actuators["y"] = ActuatorConfig(type="sim")
         args = self.args + [
             "--scan_type", "cm", "--dim", "actuator=y,start=5,stop=2,steps=0,velocity=0.5"
         ]
@@ -137,9 +138,48 @@ class TestScanRunner(unittest.TestCase):
         self.assertEqual(
             cli.main(["--config", "preset", "--dim", DIM, "--replace", "IOC=test"]), 0
         )
+        cli.get_scan_config_dir.assert_not_called()
         self.assertEqual(self.index.call_args_list, [
             call("/chosen-presets", None), call("/chosen-presets", {"IOC": "test"})
         ])
+        self.loader.assert_not_called()
+
+    def test_explicit_files_skip_preset_directory_lookup(self):
+        self._patch(cli, "_load_config_from_path", self.original_loader)
+        for option, loader in (("--config-file", "yaml"), ("--config-f", "yaml"), ("--config-file", "jinja2")):
+            with self.subTest(option=option, loader=loader):
+                args = [option, str(self.path), "--dim", DIM, "--config-loader", loader]
+                self.assertEqual(cli.main(args), 0)
+                cli.get_scan_config_dir.assert_not_called()
+                self.index.assert_not_called()
+
+    def test_help_still_lists_presets(self):
+        with redirect_stdout(StringIO()) as output, self.assertRaises(SystemExit) as caught:
+            cli.main(["--help"])
+        self.assertEqual(caught.exception.code, 0)
+        self.assertIn("{preset}", output.getvalue())
+
+    def test_unavailable_presets_allow_help_but_block_preset_scan(self):
+        for error in (FileNotFoundError, NotADirectoryError, PermissionError):
+            with self.subTest(error=error):
+                self.index.side_effect = error("unavailable")
+                output = StringIO()
+                with self.assertLogs(cli.logger, level="WARNING") as logs, redirect_stdout(output), self.assertRaises(
+                    SystemExit
+                ) as caught:
+                    cli.main(["--help"])
+                self.assertEqual(caught.exception.code, 0)
+                self.assertIn("--config-file", output.getvalue())
+                self.assertIn("/presets", logs.output[0])
+                self.assert_usage_error(["--config", "preset", "--dim", DIM, "--new-manifest"], "/presets")
+
+    def test_empty_config_file_is_rejected_for_both_loaders(self):
+        for loader in ("yaml", "jinja2"):
+            with self.subTest(loader=loader):
+                self.assert_usage_error(
+                    ["--config-file", "", "--config-loader", loader, "--dim", DIM, "--new-manifest"],
+                    "--config-file must not be empty",
+                )
         self.loader.assert_not_called()
 
     def test_missing_preset_directory_does_not_block_explicit_file(self):
@@ -167,6 +207,201 @@ class TestScanRunner(unittest.TestCase):
         config = self.factory.call_args.kwargs["config"]
         self.assertEqual(config.actuators["x"].pv, "TEST:SET")
         self.assertEqual(config.scan_dimensions, [ScanDimension("x", 0, 1, 2)])
+
+    def test_jinja2_renders_only_selected_file_before_loading_scan(self):
+        self._patch(cli, "_load_config_from_path", self.original_loader)
+        self._patch(cli, "get_replacements_help_and_required", Mock(side_effect=AssertionError))
+        shared = self.path.parent / "shared"
+        shared.mkdir()
+        os.environ["KIWI_SCAN_CONFIG_DIR"] = str(shared)
+        (shared / "meta.j2").write_text(
+            "metadata_constants:\n  name: '{{ IOC }}'\n  pv: '${IOC}:PV'\n", encoding="utf-8"
+        )
+        self.path.write_text(
+            'actuators: {x: {type: sim}}\n{% include "meta.j2" %}\n'
+            'unknown_field: "{{ IOC }}"\n', encoding="utf-8"
+        )
+        os.environ["KIWI_SCAN_REPLACE_IOC"] = "ENV_SENTINEL"
+        with self.assertLogs(level="DEBUG") as logs:
+            result = cli.main(self.args + [
+                "--config-loader", "jinja2", "--replace", "IOC=CLI_SENTINEL"
+            ])
+        self.assertEqual(result, 0)
+        self.index.assert_not_called()
+        config = self.factory.call_args.kwargs["config"]
+        self.assertEqual(config.metadata_constants, {"name": "ENV_SENTINEL", "pv": "ENV_SENTINEL:PV"})
+        self.assertEqual(config.scan_dimensions, [ScanDimension("x", 0, 1, 2)])
+        self.assertIn("ENV_SENTINEL", "\n".join(logs.output))
+        self.scan.execute.assert_called_once_with()
+
+    def test_default_and_explicit_yaml_do_not_render_jinja_suffix(self):
+        self._patch(cli, "_load_config_from_path", self.original_loader)
+        path = self.path.with_suffix(".yaml.j2")
+        path.write_text("actuators: {x: {type: sim}}\nmetadata_constants: {pv: '{{ IOC }}'}\n",
+                        encoding="utf-8")
+        for extra in ([], ["--config-loader", "yaml"]):
+            with self.subTest(extra=extra):
+                args = ["--config-file", str(path), "--dim", DIM, "--replace", "IOC=TEST"]
+                self.assertEqual(cli.main(args + extra), 0)
+                self.assertEqual(self.factory.call_args.kwargs["config"].metadata_constants["pv"], "{{ IOC }}")
+
+    def test_jinja2_rejects_named_preset_and_unknown_loader(self):
+        self.assert_usage_error(
+            ["--config", "preset", "--dim", DIM, "--config-loader", "jinja2"],
+            "requires --config-file",
+        )
+        self.index.assert_not_called()
+        self.assert_usage_error(self.args + ["--config-loader", "Jinja2"], "invalid choice")
+        self.loader.assert_not_called()
+
+    def test_abbreviated_loader_cannot_trigger_preset_index(self):
+        for extra in (["--config-l", "jinja2"], ["--config-loade=jinja2"]):
+            with self.subTest(extra=extra):
+                self.assert_usage_error(self.args + extra, "unrecognized arguments")
+        self.index.assert_not_called()
+        self.loader.assert_not_called()
+
+    def test_legacy_abbreviations_still_work(self):
+        args = ["--config-f", str(self.path), "--di", DIM, "--rep", "IOC=TEST"]
+        self.assertEqual(cli.main(args), 0)
+        self.loader.assert_called_once_with(str(self.path), {"IOC": "TEST"})
+
+    def test_plain_yaml_replacements_keep_validation_details(self):
+        self._patch(cli, "_load_config_from_path", self.original_loader)
+        for text, reason in (
+            ("actuators: {x: {put_timeout: -1}}", "put_timeout must be a finite number >= 0, got -1"),
+            ("manifest_mode: wrong", "manifest_mode must be one of: full, small, off (got 'wrong')"),
+            ("triggers: {before: [{pv: ABC}]}", "triggers.before[0]: missing required key(s): value"),
+        ):
+            with self.subTest(text=text):
+                self.path.write_text(text, encoding="utf-8")
+                self.assert_usage_error(self.args + ["--replace", "IOC=irrelevant"], reason)
+
+    def test_template_diagnostics_show_invalid_values(self):
+        self._patch(cli, "_load_config_from_path", self.original_loader)
+        for text, reason in (
+            ("actuators: {x: {put_timeout: {{ LABEL }} }}", "put_timeout must be a finite number >= 0, got '5s'"),
+            ("subscriptions: [{name: {{ LABEL }}, role: monitor}]", "Subscription '5s' must define exactly one"),
+        ):
+            with self.subTest(text=text):
+                self.path.write_text(text, encoding="utf-8")
+                self.assert_usage_error(self.args + ["--config-loader=jinja2", "--replace", "LABEL=5s"], reason)
+
+    def test_internal_loader_rejects_unknown_format_before_io(self):
+        with patch.object(cli, "yaml_loader") as plain, patch.object(cli, "jinja2_yaml_loader") as render:
+            with self.assertRaisesRegex(ValueError, "unsupported.*yaml.*jinja2"):
+                self.original_loader("missing", {}, config_loader_type="unsupported")
+            plain.assert_not_called()
+            render.assert_not_called()
+
+    def test_jinja2_diagnostics_show_rendered_manifest_mode(self):
+        self._patch(cli, "_load_config_from_path", self.original_loader)
+        for source, value, expected in (
+            ("manifest_mode: {{ LABEL | lower | tojson }}", "FAST", "fast"),
+            ("manifest_mode: {{ LABEL | tojson }}", "A\n'quoted'", "A\n'quoted'"),
+        ):
+            with self.subTest(source=source):
+                self.path.write_text(source, encoding="utf-8")
+                self.assert_usage_error(
+                    self.args + ["--config-loader=jinja2", "--replace", f"LABEL={value}"],
+                    f"manifest_mode must be one of: full, small, off (got {expected!r})",
+                )
+
+    def test_jinja2_debug_logs_show_scan_config(self):
+        from kiwi_scan.scan import tools
+
+        self._patch(cli, "_load_config_from_path", self.original_loader)
+        self._patch(cli, "create_scan_with_config", tools.create_scan_with_config)
+        self._patch(tools, "load_all_scan_types", Mock())
+        self._patch(tools, "SCAN_REGISTRY", {"linear": Mock(return_value=self.scan)})
+        self.path.write_text(
+            "actuators: {x: {type: sim}}\nmetadata_constants: {label: '{{ LABEL }}'}", encoding="utf-8"
+        )
+        with self.assertLogs(tools.logger, level="DEBUG") as logs:
+            result = cli.main(self.args + ["--config-loader=jinja2", "--replace", "LABEL=SENTINEL"])
+        self.assertEqual(result, 0)
+        self.assertTrue(any("Updated ScanConfig" in line and "label: SENTINEL" in line for line in logs.output))
+
+    def test_jinja2_debug_logs_show_invalid_trigger(self):
+        self.path.write_text("triggers: {before: [{pv: '{{ LABEL }}'}]}", encoding="utf-8")
+        with self.assertLogs(level="DEBUG") as logs, self.assertRaisesRegex(ValueError, "triggers.before"):
+            self.original_loader(str(self.path), {"LABEL": "SENTINEL"}, config_loader_type="jinja2")
+        self.assertIn("SENTINEL", "\n".join(logs.output))
+
+    def test_jinja2_errors_precede_manifest_and_scan(self):
+        self._patch(cli, "_load_config_from_path", self.original_loader)
+        for source, diagnostic in [
+            ("actuators: {}\nactuators: {}", "Duplicate YAML key 'actuators' at rendered line 2 (first at line 1)"),
+            ('{% include ["local.j2", MISSING_FILE] %}', "MISSING_FILE"),
+            ("rate: {{ RATE | float | tojson }}", "Jinja2 rendering failed"),
+            ("pv: {{ UNSET }}", "UNSET"),
+            ("detector_pvs: {{ [UNSET] }}", "UNSET"),
+            ('metadata_constants: {{ {"sample": UNSET} }}', "UNSET"),
+            ("data_writing_enabled: !!bool {{ SECRET }}", "Invalid YAML"),
+            ("v: !!timestamp {{ SECRET }}", "Invalid YAML"),
+            ('v: !!int ""', "Invalid YAML"),
+            ("{% include 'absent.j2' %}", "absent.j2"),
+            ("pv: [{{ SECRET }}", "Invalid YAML"),
+            ("actuators: []", "actuators"),
+            ("manifest_mode: '{{ SECRET }}'", "manifest_mode"),
+            ("triggers: {before: [{pv: '{{ SECRET }}'}]}", "triggers.before"),
+        ]:
+            with self.subTest(source=source):
+                self.path.write_text(source, encoding="utf-8")
+                stderr = StringIO()
+                with redirect_stderr(stderr), self.assertRaises(SystemExit) as caught:
+                    cli.main(self.args + [
+                        "--new-manifest", "--config-loader=jinja2", "--replace", "SECRET=SENTINEL", "RATE=inf"
+                    ])
+                self.assertEqual(caught.exception.code, 2)
+                self.assertIn(diagnostic, stderr.getvalue())
+                self.assertNotIn("Traceback", stderr.getvalue())
+                self.assert_no_scan_side_effects()
+
+    def test_jinja2_model_validation_failure_preserves_exit_code_and_manifest(self):
+        self._patch(cli, "_load_config_from_path", self.original_loader)
+        self.path.write_text("detector_reader_strategy: '{{ SECRET }}'", encoding="utf-8")
+        with self.assertLogs(level="DEBUG") as logs:
+            result = cli.main(self.args + [
+                "--new-manifest", "--config-loader", "jinja2", "--replace", "SECRET=SENTINEL"
+            ])
+        self.assertEqual(result, 1)
+        self.assertIn("detector_reader_strategy", "\n".join(logs.output))
+        self.assertIn("got 'SENTINEL'", "\n".join(logs.output))
+        self.assert_no_scan_side_effects()
+
+    def test_invalid_dimension_actuator_preserves_manifest(self):
+        self._patch(cli, "_load_config_from_path", self.original_loader)
+        for loader, entry in (("yaml", "null"), ("jinja2", "{{ MOTOR }}"), ("jinja2", "{type: sim}")):
+            with self.subTest(loader=loader, entry=entry):
+                name = "z" if entry == "{type: sim}" else "y"
+                self.path.write_text(f"actuators:\n  x: {{type: sim}}\n  {name}: {entry}\n", encoding="utf-8")
+                args = self.args + [
+                    "--dim", "actuator=y,start=0,stop=1,steps=2", "--new-manifest",
+                    "--config-loader", loader, "--replace", "MOTOR=null",
+                ]
+                with self.assertLogs(cli.logger, level="ERROR") as logs:
+                    self.assertEqual(cli.main(args), 1)
+                self.assertIn("unknown actuator 'y'", "\n".join(logs.output))
+                self.assert_no_scan_side_effects()
+
+    def test_invalid_shared_directory_does_not_select_default_include(self):
+        self._patch(cli, "_load_config_from_path", self.original_loader)
+        os.environ["KIWI_SCAN_CONFIG_DIR"] = str(self.path.parent / "missing")
+        self.path.write_text('{% include "axes.j2" %}', encoding="utf-8")
+        self.assert_usage_error(
+            self.args + ["--config-loader=jinja2", "--new-manifest"], "KIWI_SCAN_CONFIG_DIR", "axes.j2"
+        )
+
+    def test_log_loader_at_info_and_resolved_replacements_at_debug(self):
+        os.environ["KIWI_SCAN_REPLACE_IOC"] = "FROM_ENV"
+        with self.assertLogs(cli.logger, level="DEBUG") as logs:
+            self.assertEqual(cli.main(self.args + ["--replace", "IOC=CLI"]), 0)
+        self.assertIn("Configuration loader: yaml", [record.getMessage() for record in logs.records])
+        self.assertTrue(any(
+            record.levelno == logging.DEBUG and record.getMessage() == "Replacements: {'IOC': 'FROM_ENV'}"
+            for record in logs.records
+        ))
 
     def test_standalone_manifest_needs_no_config_or_plugins(self):
         os.environ["KIWI_SCAN_DATA_DIR"] = "/output"

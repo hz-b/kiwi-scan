@@ -12,6 +12,7 @@ Results are written to timestamped text files. Optional metadata sidecars can re
 ## Overview of Features
 
 -   **YAML configuration** for actuators, detectors, scan dimensions, triggers, metadata PVs/constants, subscriptions, plots, and plugin parameters.
+-   **[Jinja2 templates](docs/yaml.md#jinja2-templates)** for reusable YAML scan configurations with variables and shared files.
 -   **Pluggable scan engines** such as `linear`, `approach`, `poll`, `para`, and `cm`, plus externally registered scan types.
 -   **Pluggable runtime extensions** - Plugins hook into scan logic and events and can add computed columns or act on monitor events. 
       Base classes are provided for synchronous and asynchronous plugin processing.

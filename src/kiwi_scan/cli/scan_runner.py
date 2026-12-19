@@ -23,6 +23,7 @@ from kiwi_scan.scan.tools import (
 from kiwi_scan.yaml_loader import (
     get_env_replacements,
     get_replacements_help_and_required,
+    jinja2_yaml_loader,
     parse_replacements,
     yaml_loader,
 )
@@ -136,26 +137,26 @@ def _validate_scan_dimensions(scan_dimensions: list[ScanDimension]) -> None:
             )
 
 
-def _load_config_from_path(config_path: str, replacements: dict) -> ScanConfig:
-    """Load a single YAML scan config from an explicit path."""
-    data = yaml_loader(config_path, replacements)
+def _load_config_from_path(
+    config_path: str, replacements: dict[str, str], *, config_loader_type: str = "yaml"
+) -> ScanConfig:
+    """Load one explicit file without guessing its format from its name."""
+    if config_loader_type == "jinja2":
+        data = jinja2_yaml_loader(config_path, replacements)
+    elif config_loader_type == "yaml":
+        data = yaml_loader(config_path, replacements)
+    else:
+        raise ValueError(f"Unknown config loader {config_loader_type!r}, expected yaml or jinja2")
+
     if not isinstance(data, dict):
         raise TypeError(
             "configuration root must be a mapping, "
             f"got {type(data).__name__}"
         )
+    if config_loader_type == "jinja2" and not isinstance(data.get("actuators", {}), dict):
+        raise TypeError("actuators must be a mapping")
     return ScanConfig.from_dict(data)
 
-
-def _safe_load_config_index(config_dir: str) -> dict:
-    """Load config-name index for argparse choices.
-
-    This should never block using --config-file if config_dir is missing.
-    """
-    try:
-        return load_scan_configs(config_dir, None)
-    except FileNotFoundError:
-        return {}
 
 def main(argv: Optional[list[str]] = None) -> int:
     data_dir = os.environ.get("KIWI_SCAN_DATA_DIR")
@@ -176,9 +177,18 @@ def main(argv: Optional[list[str]] = None) -> int:
         metavar="0-5",
         help="MBBO record level (0..5) to set log verbosity via scanlib helper",
     )
+    pre_parser.add_argument(
+        "--config-loader",
+        choices=("yaml", "jinja2"),
+        help="Configuration format (default: yaml). Use jinja2 only with a trusted --config-file.",
+    )
+    cfg_group = pre_parser.add_mutually_exclusive_group()
+    preset = cfg_group.add_argument("--config", help="Preset configuration name (loaded from config_dir)")
+    cfg_group.add_argument("--config-file", help="Path to a YAML config file or a trusted Jinja2 template")
     pre_args, remaining_argv = pre_parser.parse_known_args(argv)
 
-    if pre_args.new_manifest and not remaining_argv:
+    standalone = pre_args.config is None and pre_args.config_file is None and pre_args.config_loader is None
+    if pre_args.new_manifest and standalone and not remaining_argv:
         if pre_args.log_level is not None:
             set_valid_logging_level(pre_args.log_level)
         try:
@@ -188,11 +198,23 @@ def main(argv: Optional[list[str]] = None) -> int:
         logger.info("New manifest: %s", path)
         return 0
 
-    config_dir = os.environ.get("KIWI_SCAN_CONFIG_DIR", get_scan_config_dir())
-    # load scan types and scan configs before argparse builds choices
     load_all_scan_types()
 
-    scan_configs_index = _safe_load_config_index(config_dir)
+    # Build choices only for presets and help. Explicit files bypass the YAML index.
+    cfg_group.required = True
+    config_dir = None
+    help_requested = "-h" in remaining_argv or "--help" in remaining_argv
+    show_presets = help_requested and pre_args.config_file is None
+    if pre_args.config_loader != "jinja2" and (pre_args.config is not None or show_presets):
+        config_dir = os.environ.get("KIWI_SCAN_CONFIG_DIR")
+        if config_dir is None:
+            config_dir = get_scan_config_dir()
+        try:
+            preset.choices = load_scan_configs(config_dir, None).keys()
+        except OSError as exc:
+            if not help_requested:
+                pre_parser.error(f"Cannot read preset directory {config_dir!r}: {exc}")
+            logger.warning("Cannot read preset directory %r: %s", config_dir, exc)
 
     parser = argparse.ArgumentParser(
         description="Perform different types of scans on EPICS PVs.\n"
@@ -214,17 +236,6 @@ def main(argv: Optional[list[str]] = None) -> int:
         help="Type of scan to perform",
     )
 
-    cfg_group = parser.add_mutually_exclusive_group(required=True)
-    cfg_group.add_argument(
-        "--config",
-        choices=scan_configs_index.keys(),
-        help="Preset configuration name (loaded from config_dir)",
-    )
-    cfg_group.add_argument(
-        "--config-file",
-        help="Path to a YAML config file (bypasses config_dir search)",
-    )
-
     parser.add_argument(
         "--dim",
         action="append",
@@ -239,6 +250,13 @@ def main(argv: Optional[list[str]] = None) -> int:
         default=[]
     )
     args = parser.parse_args(argv)
+    # Only an exact option recognized by the first parser may enable templates.
+    if args.config_loader != pre_args.config_loader:
+        parser.error("unrecognized arguments: use the full --config-loader option")
+    if args.config_file == "":
+        parser.error("--config-file must not be empty")
+    if args.config_loader == "jinja2" and args.config_file is None:
+        parser.error("--config-loader jinja2 requires --config-file")
 
     if args.log_level is not None:
         set_valid_logging_level(args.log_level)
@@ -260,26 +278,28 @@ def main(argv: Optional[list[str]] = None) -> int:
     actuators = ScanDimension.get_actuators(scan_dimensions)
 
     # Resolve config (preset name OR explicit file)
-    if args.config_file:
+    if args.config_file is not None:
         config_path = os.path.abspath(os.path.expanduser(args.config_file))
         if not os.path.isfile(config_path):
             parser.error(f"--config-file not found: {config_path}")
 
-        # Show required replacements (if any) for this specific file
-        replacements_help, replace_required = get_replacements_help_and_required(
-            os.path.dirname(config_path),
-            [os.path.basename(config_path)],
-        )
-        if replace_required:
-            print(replacements_help)
-
         try:
-            config = _load_config_from_path(config_path, replacements)
+            if args.config_loader == "jinja2":
+                config = _load_config_from_path(config_path, replacements, config_loader_type="jinja2")
+            else:
+                # Raw token scanning cannot determine the inputs of a template.
+                replacements_help, replace_required = get_replacements_help_and_required(
+                    os.path.dirname(config_path), [os.path.basename(config_path)]
+                )
+                if replace_required:
+                    print(replacements_help)
+                config = _load_config_from_path(config_path, replacements)
         except (OSError, TypeError, ValueError) as exc:
             parser.error(f"failed to load --config-file {config_path!r}: {exc}")
         config_label = config_path
     else:
-        # Preset: load from config_dir
+        if config_dir is None:
+            parser.error("--config requires a preset directory")
         try:
             scan_configs = load_scan_configs(config_dir, replacements)
             config = scan_configs[args.config]
@@ -301,7 +321,8 @@ def main(argv: Optional[list[str]] = None) -> int:
         logger.info(f"Config File: {config_label}")
     else:
         logger.info(f"Config: {config_label}")
-    logger.info(f"Replacements: {replacements}")
+    logger.info("Configuration loader: %s", args.config_loader or "yaml")
+    logger.debug("Replacements: %s", replacements)
 
     logger.info(f"Actuators: {actuators}")
     logger.info("Scan Dimensions:")
@@ -320,6 +341,9 @@ def main(argv: Optional[list[str]] = None) -> int:
     # Validate the scan request before changing the active manifest.
     try:
         config.validate()
+        for name in actuators:
+            if name not in config.actuators:
+                raise ValueError(f"--dim refers to unknown actuator {name!r}. Define it as a mapping in actuators.")
     except (TypeError, ValueError) as exc:
         logger.error("Failed to initialize scan: %s", exc)
         logger.debug("Scan configuration validation traceback", exc_info=True)
