@@ -10,6 +10,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 - Added the built-in [`calc_columns` plugin](docs/calc_columns.md) for numeric expressions over scan-row aliases and earlier calculated columns, including point-to-point differences and rates.
 
+### Changed
+
+- Python 3.9 is now the minimum supported version; Python 3.14 is added to the classifiers. Python 3.8 is no longer supported.
+- Packaging requires `setuptools>=77` and declares the license as the SPDX expression `MIT` with `license-files`.
+- Type annotations use built-in generics (`list[int]`, `dict[str, Any]`) after ruff upgrades; no behavior change intended.
+
+### Migration notes
+
+- Installations on Python 3.8 must stay on 0.6.3 or move to Python 3.9 or newer.
+
 ## [0.6.3] - 2026-11-25
 
 ### Added

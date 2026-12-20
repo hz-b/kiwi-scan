@@ -13,7 +13,7 @@ The prompt should point to the existing patterns, define the scope and boundarie
 Examples:
 
 - Read CONTRIBUTING.md first and follow it. Read docs/plugins.md and docs/async_plugins.md.
-- Python >= 3.8. No new dependencies.
+- Python >= 3.9. No new dependencies.
 - Add unit tests without EPICS (fake ScanPluginContext)
 - Run one scan end to end with a `type: sim` actuator and `detector_pvs: []` in a test.
 - Document the changes

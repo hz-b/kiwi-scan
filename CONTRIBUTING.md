@@ -33,7 +33,7 @@ This document is a work in progress. Interface contracts and contributor guideli
 - Stop requests may come from another thread. Wait for execution to finish before closing. Cleanup must tolerate repeated calls. 
 - Validate configuration before acquisition starts. Check shared settings in the configuration validation code and extension-specific settings when initializing 
   extensions. Raise `ValueError` with a message naming the invalid parameter and its allowed values or range.
-- Code must run on Python 3.8: no `match`, no `list[int]` at runtime, no parenthesized context managers, no `str.removeprefix`.
+- Code must run on Python 3.9: no `match`, no `X | Y` unions at runtime, no parenthesized context managers, no `zip(strict=...)`.
   Check both syntax and standard-library availability.
 - Keep CLI layers thin. Put reusable behavior in library functions and reuse existing configuration models, readers, and formatters.
 - Manage resources. Release PVs, callbacks, subscriptions, and worker threads after use and on failure. 
@@ -64,7 +64,7 @@ if __name__ == "__main__":
 - Use `self.subTest()` for related input cases where suitable. Pytest fixtures, parametrization, and plain assertions are welcome when they materially improve clarity, reuse, or individual case selection.
 - Restore modified global state and release test resources even when assertions fail. Use context managers, `self.addCleanup()`, or fixture teardown as appropriate.
 - CLI unit tests should mock server and hardware entry points. Exercise real shared helpers when their behavior is being tested.
-- Keep tests Python 3.8 compatible.
+- Keep tests Python 3.9 compatible.
 
 ## Checks, Finish
 

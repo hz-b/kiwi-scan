@@ -71,7 +71,7 @@ pip install "kiwi-scan[ioc]"
 Install a specific version
 
 ```bash
-pip install "kiwi-scan[ioc]==0.6.1"
+pip install "kiwi-scan[ioc]==0.6.4"
 ```
 
 For development, clone the repository and install it in editable mode:
