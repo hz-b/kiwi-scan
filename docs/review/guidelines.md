@@ -17,5 +17,3 @@
 
 - Start with the public repository `https://github.com/hz-b/kiwi-scan`.
 - Before reviewing: Retrieve CONTRIBUTING.md from the source tree.
-- Apply the supplied “Context since the last release” patch to that tree to obtain the review baseline.
-- Apply the supplied “Change under review” patch to the baseline to obtain the version under review 
