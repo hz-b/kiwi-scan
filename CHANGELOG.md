@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [0.6.5] - 2026-12-23
+
 ### Added
 
 - Added `--config-loader jinja2` and `jinja2_yaml_loader()` for trusted templates. Plain YAML remains the default.
