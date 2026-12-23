@@ -11,6 +11,7 @@ from .loader import (
 )
 from .manifestwriter import (
     ManifestArchiveDeleter,
+    ManifestDeleteInterrupted,
     ManifestDeletePlan,
     ManifestDeleteResult,
     ManifestResolver,
@@ -22,6 +23,7 @@ from .metadata_loader import MetadataFile, parse_metadata_file
 __all__ = [
     "DataLoader",
     "ManifestArchiveDeleter",
+    "ManifestDeleteInterrupted",
     "ManifestDeletePlan",
     "ManifestDeleteResult",
     "ManifestResolver",

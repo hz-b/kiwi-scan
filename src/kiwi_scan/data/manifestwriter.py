@@ -230,13 +230,24 @@ class ManifestWriter:
 
     @classmethod
     def _state_file(cls) -> Path:
+        """
+        Return the file that remembers which manifest is active.
+        Uses the path in KIWI_SCAN_MANIFEST_STATE_FILE if that is set
+        (handy for tests), otherwise ~/.config/kiwi-scan/active_manifest.
+        """
         override = os.environ.get(cls.ENV_MANIFEST_STATE_FILE)
         if override:
             return Path(override).expanduser()
         return cls.DEFAULT_STATE_FILE
-
+    
     @classmethod
     def _set_active_manifest(cls, filename: str) -> None:
+        """
+        Remember `filename` as the active manifest.
+        Writes its path into the state file (see _state_file) and creates
+        the folder if needed. Later runs read this file to find out which
+        manifest to use.
+        """
         state_file = cls._state_file()
         state_file.parent.mkdir(parents=True, exist_ok=True)
         state_file.write_text(str(Path(filename).expanduser()) + "\n", encoding="utf-8")
@@ -387,6 +398,22 @@ class ManifestDeleteResult:
     skipped_files: list[Path]
     failed_files: list[Path]
     dry_run: bool = False
+    #: True when Ctrl+C stopped the delete step; not-yet-deleted originals are then in ``failed_files``.
+    interrupted: bool = False
+
+
+class ManifestDeleteInterrupted(KeyboardInterrupt):
+    """Ctrl+C arrived while archived originals were being deleted.
+
+    Subclasses :class:`KeyboardInterrupt`, so callers that only handle
+    ``KeyboardInterrupt`` keep working. ``result`` reports which originals
+    were already deleted and which still exist (``failed_files``). Every
+    original is in the verified bundle ``result.bundle_file``.
+    """
+
+    def __init__(self, result: ManifestDeleteResult):
+        super().__init__(f"Archive/delete interrupted; bundle: {result.bundle_file}")
+        self.result = result
 
 
 class ManifestArchiveDeleter:
@@ -412,41 +439,92 @@ class ManifestArchiveDeleter:
         except FileExistsError as exc:
             raise FileExistsError(f"Delete bundle already exists; refusing to overwrite recovery archive: {bundle}") from exc
 
-        with tar_context as tar:
-            restore_map = {
-                "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-                "bundle_file": str(bundle),
-                "files": [],
-            }
+        try:
+            with tar_context as tar:
+                restore_map = cls._write_bundle(tar, bundle, files_to_archive, archived_files, failed_files)
+            cls._verify_bundle(bundle, restore_map)
+        except BaseException:
+            # Includes KeyboardInterrupt: an incomplete bundle must not look like a recovery archive.
+            cls._remove_incomplete_bundle(bundle)
+            raise
 
-            for index, path in enumerate(files_to_archive):
-                full = path.expanduser().resolve(strict=False)
-                if not full.is_file():
-                    cls.logger.warning("Skipping non-file during archive: %s", full)
-                    failed_files.append(full)
-                    continue
+        return archived_files, failed_files
 
-                arcname = f"files/{index:04d}_{full.name}"
-                cls.logger.debug("Adding %s as %s", full, arcname)
-                tar.add(str(full), arcname=arcname, recursive=False)
-                archived_files.append(full)
-                restore_map["files"].append(
-                    {
-                        "archive_name": arcname,
-                        "original_path": str(full),
-                    }
-                )
+    @classmethod
+    def _write_bundle(
+        cls,
+        tar: tarfile.TarFile,
+        bundle: Path,
+        files_to_archive: Iterable[Path],
+        archived_files: list[Path],
+        failed_files: list[Path],
+    ) -> dict[str, Any]:
+        """Add the planned files and ``restore_map.yaml`` to an open bundle."""
+        restore_map = {
+            "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "bundle_file": str(bundle),
+            "files": [],
+        }
 
-            manifest_bytes = yaml.safe_dump(restore_map, sort_keys=False).encode("utf-8")
-            info = tarfile.TarInfo("restore_map.yaml")
-            info.size = len(manifest_bytes)
-            info.mtime = int(datetime.now(timezone.utc).timestamp())
-            tar.addfile(info, io.BytesIO(manifest_bytes))
+        for index, path in enumerate(files_to_archive):
+            full = path.expanduser().resolve(strict=False)
+            if not full.is_file():
+                cls.logger.warning("Skipping non-file during archive: %s", full)
+                failed_files.append(full)
+                continue
 
+            arcname = f"files/{index:04d}_{full.name}"
+            cls.logger.debug("Adding %s as %s", full, arcname)
+            info = tar.gettarinfo(str(full), arcname=arcname)
+            with full.open("rb") as handle:
+                tar.addfile(info, handle)
+            archived_files.append(full)
+            restore_map["files"].append(
+                {
+                    "archive_name": arcname,
+                    "original_path": str(full),
+                    "size": info.size,
+                }
+            )
+
+        manifest_bytes = yaml.safe_dump(restore_map, sort_keys=False).encode("utf-8")
+        info = tarfile.TarInfo("restore_map.yaml")
+        info.size = len(manifest_bytes)
+        info.mtime = int(datetime.now(timezone.utc).timestamp())
+        tar.addfile(info, io.BytesIO(manifest_bytes))
+        return restore_map
+
+    @classmethod
+    def _verify_bundle(cls, bundle: Path, restore_map: dict[str, Any]) -> None:
+        """Re-read the closed bundle and check that every archived file is complete."""
         if not bundle.is_file() or bundle.stat().st_size <= 0:
             raise OSError(f"Delete bundle was not created correctly: {bundle}")
 
-        return archived_files, failed_files
+        try:
+            with tarfile.open(bundle, "r:gz") as tar:
+                sizes = {member.name: member.size for member in tar.getmembers()}
+        except (tarfile.TarError, EOFError, OSError) as exc:
+            raise OSError(f"Delete bundle cannot be read back: {bundle}: {exc}") from exc
+
+        if "restore_map.yaml" not in sizes:
+            raise OSError(f"Delete bundle has no restore_map.yaml: {bundle}")
+        for entry in restore_map["files"]:
+            if sizes.get(entry["archive_name"]) != entry["size"]:
+                raise OSError(
+                    f"Delete bundle entry {entry['archive_name']} does not match "
+                    f"{entry['original_path']}: {bundle}"
+                )
+
+    @classmethod
+    def _remove_incomplete_bundle(cls, bundle: Path) -> None:
+        """Remove a bundle whose creation did not finish; never hide the original error."""
+        try:
+            bundle.unlink()
+            cls.logger.warning("Removed incomplete delete bundle: %s", bundle)
+        except FileNotFoundError:
+            pass
+        except OSError:
+            cls.logger.exception("Could not remove incomplete delete bundle: %s", bundle)
 
     @classmethod
     def _delete_archived_files(
@@ -477,7 +555,12 @@ class ManifestArchiveDeleter:
     ) -> ManifestDeleteResult:
         """
         Archive all planned files and then delete the archived files.
-        No file is deleted unless it was present in the plan and the recovery bundle was successfully created and verified. 
+        No file is deleted unless it was present in the plan and the recovery bundle was successfully created and verified.
+
+        Ctrl+C while the bundle is written removes the incomplete bundle and re-raises
+        ``KeyboardInterrupt``; no original is deleted. Ctrl+C while originals are deleted
+        raises :class:`ManifestDeleteInterrupted` with the partial result. Manifest files
+        are deleted after the files they reference.
         """
         cls.logger.debug("Archive/delete requested: files=%d missing=%d skipped=%d bundle=%s dry_run=%s",
             len(plan.files_to_archive), len(plan.missing_files), len(plan.skipped_files), plan.bundle_file, dry_run)
@@ -504,7 +587,28 @@ class ManifestArchiveDeleter:
             bundle,
             plan.files_to_archive,
         )
-        deleted_files, delete_failures = cls._delete_archived_files(archived_files)
+        # Manifests go last: an interrupted run then leaves the manifest that indexes the remaining files.
+        manifest_files = set(plan.manifest_files)
+        delete_order = [path for path in archived_files if path not in manifest_files]
+        delete_order += [path for path in archived_files if path in manifest_files]
+        try:
+            deleted_files, delete_failures = cls._delete_archived_files(delete_order)
+        except KeyboardInterrupt:
+            # The interrupt can land between unlink() and bookkeeping, so ask the file system.
+            remaining = [path for path in delete_order if os.path.lexists(path)]
+            result = ManifestDeleteResult(
+                bundle_file=bundle,
+                archived_files=archived_files,
+                deleted_files=[path for path in delete_order if not os.path.lexists(path)],
+                missing_files=list(plan.missing_files),
+                skipped_files=list(plan.skipped_files),
+                failed_files=archive_failures + remaining,
+                dry_run=False,
+                interrupted=True,
+            )
+            cls.logger.warning("Archive/delete interrupted: deleted=%d remaining=%d bundle=%s",
+                len(result.deleted_files), len(remaining), bundle)
+            raise ManifestDeleteInterrupted(result) from None
         failed_files = archive_failures + delete_failures
 
         cls.logger.info("Archive/delete complete: archived=%d deleted=%d failed=%d bundle=%s",
@@ -537,9 +641,19 @@ class ManifestResolver:
     def from_manifest_file(cls, manifest_file: str) -> ManifestResolver:
         """Create a resolver using an explicit manifest's parent as fallback dir."""
         return cls(str(Path(manifest_file).expanduser().parent))
-
+    
     @classmethod
     def _resolve_data_dir(cls, data_dir: Optional[str]) -> Optional[Path]:
+        """Find the folder that holds the manifests.
+
+        Checks, in this order:
+        1. the `data_dir` argument,
+        2. the KIWI_SCAN_DATA_DIR environment variable,
+        3. the folder of the currently active manifest.
+
+        Returns None if none of these gives a folder. Raises
+        FileNotFoundError if 1. or 2. names a folder that doesn't exist.
+        """
         value = data_dir or os.environ.get(cls.ENV_DATA_DIR)
         # Fall back to the currently active manifest
         if not value:
@@ -558,6 +672,9 @@ class ManifestResolver:
         return path
 
     def _active_manifest_fallback(self) -> Optional[Path]:
+        """
+        Return the active manifest's path if that file exists, else None.
+        """
         active = ManifestWriter.get_active_manifest()
         if not active:
             return None
@@ -629,6 +746,10 @@ class ManifestResolver:
         return manifests
 
     def select_manifest(self, index: int = 0) -> Path:
+        """
+        Pick one manifest from list_manifests() by position (0 = first).
+        Raises FileNotFoundError if there are no manifests, and IndexError if the index is negative or too large.
+        """
         if index < 0:
             raise IndexError("--manifest-index must be >= 0")
 
@@ -793,7 +914,24 @@ class ManifestResolver:
         include_meta: bool,
         include_manifest: bool,
     ) -> tuple[list[Path], list[Path], list[Path]]:
-        """ Classify referenced paths for a planned archive/delete operation. """
+        """ Work out which files a delete run would touch, without touching them.
+
+        Goes through each manifest and gathers every file it points to: the manifest itself (if include_manifest), 
+        each scan's data file, and each scan's metadata file (if include_meta).
+        Every path is made absolute and checked once. Duplicates, such as a data file listed in two manifests, are ignored. 
+        Each path then goes into one of three lists:
+
+        - files_to_archive: exists and is a normal file, so it can be
+          backed up and deleted.
+        - missing_files: listed in a manifest but no longer on disk.
+        - skipped_files: exists but is not a normal file (for example a
+          folder), so it is left alone.
+
+        Nothing is backed up or deleted here; this only builds the list.
+
+        Returns:
+            (files_to_archive, missing_files, skipped_files)
+        """
         seen = set()
         files_to_archive: list[Path] = []
         missing_files: list[Path] = []
@@ -889,7 +1027,22 @@ class ManifestResolver:
         manifest_index: int = 0,
         scan_index: int = 0,
     ) -> Path:
-        """ Select one scan or metadata file from a manifest entry."""
+        """ Return the path of one scan's data file or metadata file.
+        Used for: getting straight to "the file of scan N in manifest M", for example to open, print or convert it, without walking through the manifest yourself.
+
+        Args:
+            source_type: "scan" for the data file, "meta" for the
+                metadata sidecar file.
+            manifest_file: Manifest to read. If omitted, one is picked
+                with select_manifest(manifest_index).
+            manifest_index: Which manifest to pick when manifest_file is
+                not given (0 = first).
+            scan_index: Which scan inside the manifest (0 = first).
+
+        Raises:
+            ValueError: source_type is wrong, or the scan has no such file.
+            FileNotFoundError: the manifest or the referenced file is missing.
+        """
         source_type = source_type.lower()
         if source_type not in {"scan", "meta"}:
             raise ValueError("source type must be 'scan' or 'meta'")
@@ -914,6 +1067,11 @@ class ManifestResolver:
 
     @staticmethod
     def load_manifest(path: Path) -> dict[str, Any]:
+        """ Read a manifest YAML file and return its content as a dict.
+
+        An empty file gives {}. Raises FileNotFoundError if the file is
+        missing, and TypeError if the YAML is not a mapping (key: value).
+        """
         path = Path(path).expanduser()
         if not path.is_file():
             raise FileNotFoundError(f"Manifest file not found: {path}")
@@ -924,6 +1082,9 @@ class ManifestResolver:
         return data
 
     def _manifest_sort_key(self, path: Path) -> float:
+        """ Return a timestamp used to sort manifests by age.
+        Uses manifest.created_at from inside the file. If the file can't be read or has no usable created_at, it uses the file's modification time instead.
+        """
         try:
             data = self.load_manifest(path)
         except (OSError, UnicodeError, yaml.YAMLError, ValueError) as exc:
@@ -946,11 +1107,19 @@ class ManifestResolver:
 
     @staticmethod
     def _scan_sort_key(ref: ManifestScanRef) -> float:
+        """ Return a timestamp used to sort scans by age.
+        Scans without created_at get 0.0, so they sort as the oldest.
+        """
         if ref.created_at is not None:
             return ref.created_at.timestamp()
         return 0.0
 
     def _resolve_ref_path(self, manifest_file: Path, value: Optional[str]) -> Optional[Path]:
+        """ Turn a file path written in a manifest into a real path.
+
+        Absolute paths are returned as they are. A relative path is looked up next to the manifest first, then in data_dir. 
+        If it exists in neither place, the path next to the manifest is returned anyway.  Returns None if no path is given.
+        """
         if not value:
             return None
 

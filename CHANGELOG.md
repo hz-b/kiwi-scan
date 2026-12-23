@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Fixed
+
+- `manifestfiles --delete` is now safe to interrupt with Ctrl+C: it verifies the backup before deleting anything and reports which files are already gone.
+
 ## [0.6.4] - 2026-12-20
 
 ### Added

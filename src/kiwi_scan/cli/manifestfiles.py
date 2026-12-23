@@ -10,6 +10,7 @@ from typing import Optional
 
 from kiwi_scan.data.manifestwriter import (
     ManifestArchiveDeleter,
+    ManifestDeleteInterrupted,
     ManifestResolver,
     ManifestWriter,
 )
@@ -134,7 +135,8 @@ def main(argv: Optional[list[str]] = None) -> int:
     if args.log_level is not None:
         set_valid_logging_level(args.log_level)
 
-    deleting = False
+    # Delete phase for the Ctrl+C message: None, "archiving" (no original deleted yet) or "done".
+    delete_phase = None
     try:
         if args.new_manifest is not None:
             filename = None if args.new_manifest is True else args.new_manifest
@@ -198,8 +200,9 @@ def main(argv: Optional[list[str]] = None) -> int:
                 if answer not in {"y", "yes"}:
                     parser.exit(1, "Aborted. No files were deleted.\n")
 
-            deleting = True
+            delete_phase = "archiving"
             result = ManifestArchiveDeleter.archive_and_delete(plan)
+            delete_phase = "done"
             print(f"Created bundle: {result.bundle_file}")
             print(f"Deleted files: {len(result.deleted_files)}")
             if result.failed_files:
@@ -237,12 +240,36 @@ def main(argv: Optional[list[str]] = None) -> int:
         return 0
     except (FileNotFoundError, OSError, ValueError, IndexError) as exc:
         parser.exit(2, f"manifestfiles: error: {exc}\n")
+    except ManifestDeleteInterrupted as exc:
+        sys.stderr.write(_delete_interrupted_message(exc.result))
+        return 130
     except KeyboardInterrupt:
         message = "\nmanifestfiles: interrupted by ctrl + c\n"
-        if deleting:
-            message += f"Originals are deleted only after the bundle is verified, so any deleted file is in {plan.bundle_file}\n"
+        if delete_phase == "archiving":
+            message += (
+                "No original file was deleted. "
+                f"The incomplete bundle {plan.bundle_file} was removed.\n"
+            )
+        elif delete_phase == "done":
+            message += f"Archive and delete had finished. Bundle: {plan.bundle_file}\n"
         sys.stderr.write(message)
         return 130
+
+
+def _delete_interrupted_message(result) -> str:
+    """Describe what an interrupted delete step left behind."""
+    archived = set(result.archived_files)
+    remaining = [path for path in result.failed_files if path in archived]
+    lines = [
+        "",
+        "manifestfiles: interrupted by ctrl + c while deleting originals",
+        f"Deleted {len(result.deleted_files)} of {len(result.archived_files)} archived files.",
+        f"All of them are in {result.bundle_file}",
+    ]
+    if remaining:
+        lines.append("Still on disk:")
+        lines.extend(str(path) for path in remaining)
+    return "\n".join(lines) + "\n"
 
 if __name__ == "__main__":
     raise SystemExit(main())

@@ -189,6 +189,7 @@ Load scan data:
 - `kiwi_scan.data.parse_metadata_file()`
 - `kiwi_scan.data.ManifestWriter`
 - `kiwi_scan.data.ManifestResolver`
+- `kiwi_scan.data.ManifestArchiveDeleter` (raises `ManifestDeleteInterrupted`, a `KeyboardInterrupt` with the partial result, on Ctrl+C while originals are deleted)
 
 ### 7. Export converters
 API:
